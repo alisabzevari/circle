@@ -134,6 +134,11 @@ and choose **GitHub Actions**. Make sure Actions are enabled for the repository.
 environment is created automatically on the first deploy, and no secrets or long-lived tokens are
 needed.
 
+> **Private repositories:** GitHub Pages on a private repository requires a plan that includes it
+> (for example GitHub Pro/Team). On a free plan, either make the repository public or upgrade before
+> enabling Pages; otherwise `actions/configure-pages` fails and the `deploy` job cannot publish the
+> site. The `verify` job (lint, typecheck, tests, build, E2E) works regardless of visibility.
+
 The site is served from the project path `/circle/`, so `base: '/circle/'` in `vite.config.ts` must
 stay in sync with the repository name (or a custom domain would require changing it).
 
