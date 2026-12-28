@@ -1,10 +1,8 @@
 import { isKeyId } from '../domain/keys';
 import type { KeyId } from '../domain/types';
-import { DEFAULT_PREFERENCES, type Preferences, type ThemeMode } from './types';
+import { DEFAULT_PREFERENCES, type Preferences } from './types';
 
 export const PREFS_STORAGE_KEY = 'circle:prefs:v1';
-
-const THEMES: readonly string[] = ['system', 'light', 'dark'];
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -26,15 +24,11 @@ export function parsePreferences(raw: string | null): Preferences {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return { ...DEFAULT_PREFERENCES };
     const record = data as Record<string, unknown>;
-    const theme =
-      typeof record.theme === 'string' && THEMES.includes(record.theme)
-        ? (record.theme as ThemeMode)
-        : DEFAULT_PREFERENCES.theme;
     const selectedKey =
       typeof record.selectedKey === 'string' && isKeyId(record.selectedKey)
         ? (record.selectedKey as KeyId)
         : DEFAULT_PREFERENCES.selectedKey;
-    return { selectedKey, theme };
+    return { selectedKey };
   } catch {
     return { ...DEFAULT_PREFERENCES };
   }

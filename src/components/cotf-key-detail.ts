@@ -1,10 +1,28 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { slotForKey } from '../domain/circle';
 import { majorKey } from '../domain/keys';
-import type { KeyId, Mode } from '../domain/types';
+import { formatPitch } from '../domain/pitch';
+import type { Chord, KeyId, Mode } from '../domain/types';
 import { signatureSummary } from '../presentation/format';
+import {
+  GUITAR_HEIGHT,
+  GUITAR_WIDTH,
+  PIANO_HEIGHT,
+  PIANO_WIDTH,
+  STAFF_HEIGHT,
+  STAFF_WIDTH,
+  guitarDiagramLayout,
+} from '../presentation/notation';
 import { StoreController } from '../state/store-controller';
 import { shadowBase } from '../styles/shadow';
+import {
+  chordStaffSvg,
+  clefSvg,
+  guitarDiagramSvg,
+  keySignatureMarksSvg,
+  pianoKeyboardSvg,
+  staffLinesSvg,
+} from './notation-svg';
 import { pitchHtml } from './pitch-text';
 
 const SIXTH_SPELLINGS: readonly KeyId[] = ['F#', 'Gb'];
@@ -38,18 +56,30 @@ export class CotfKeyDetail extends LitElement {
         <section class="block" aria-labelledby="signature-heading">
           <h3 class="block-title" id="signature-heading">Key signature</h3>
           <div class="signature-row">
-            <span class="signature-summary">${signatureSummary(key.signature)}</span>
-            ${
-              key.signature.accidentals.length > 0
-                ? html`
-                    <ul class="chips" aria-label="Accidentals in order">
-                      ${key.signature.accidentals.map(
-                        (pitch) => html`<li class="chip">${pitchHtml(pitch)}</li>`,
-                      )}
-                    </ul>
-                  `
-                : nothing
-            }
+            <div class="signature-visual">
+              <svg
+                class="staff-svg signature-staff"
+                viewBox="0 0 ${STAFF_WIDTH} ${STAFF_HEIGHT}"
+                role="img"
+                aria-label=${this.signatureAriaLabel()}
+              >
+                ${staffLinesSvg()} ${clefSvg()} ${keySignatureMarksSvg(key.signature)}
+              </svg>
+            </div>
+            <div class="signature-copy">
+              <span class="signature-summary">${signatureSummary(key.signature)}</span>
+              ${
+                key.signature.accidentals.length > 0
+                  ? html`
+                      <ul class="chips" aria-label="Accidentals in order">
+                        ${key.signature.accidentals.map(
+                          (pitch) => html`<li class="chip">${pitchHtml(pitch)}</li>`,
+                        )}
+                      </ul>
+                    `
+                  : nothing
+              }
+            </div>
           </div>
         </section>
 
@@ -70,22 +100,76 @@ export class CotfKeyDetail extends LitElement {
         <section class="block" aria-labelledby="chords-heading">
           <h3 class="block-title" id="chords-heading">Diatonic chords</h3>
           <ol class="chords" aria-label="Diatonic chords">
-            ${key.chords.map(
-              (chord) => html`
-                <li class="chord quality-${chord.quality}">
-                  <span class="roman">${chord.romanNumeral}</span>
-                  <span class="chord-name">${pitchHtml(chord.root)} ${chord.quality}</span>
-                  <span class="chord-notes">
-                    ${chord.notes.map(
-                      (note, noteIndex) => html`${noteIndex > 0 ? ' ' : ''}${pitchHtml(note)}`,
-                    )}
-                  </span>
-                </li>
-              `,
-            )}
+            ${key.chords.map((chord) => this.renderChord(chord))}
           </ol>
         </section>
       </section>
+    `;
+  }
+
+  private signatureAriaLabel(): string {
+    const key = majorKey(this.store.state.selectedKey);
+    const summary = signatureSummary(key.signature).toLowerCase();
+    const names = key.signature.accidentals.map(formatPitch).join(', ');
+    return names
+      ? `Key signature on a treble staff: ${summary} (${names})`
+      : 'Key signature on a treble staff: no sharps or flats';
+  }
+
+  private renderChord(chord: Chord): TemplateResult {
+    const notesLabel = chord.notes.map(formatPitch).join(', ');
+    const chordLabel = `${formatPitch(chord.root)} ${chord.quality}`;
+    const guitarLayout = guitarDiagramLayout(chord);
+    const fretsLabel = guitarLayout.frets.map((fret) => (fret < 0 ? 'x' : String(fret))).join(' ');
+    return html`
+      <li class="chord quality-${chord.quality}">
+        <div class="chord-head">
+          <span class="roman">${chord.romanNumeral}</span>
+          <div class="chord-labels">
+            <span class="chord-name">${pitchHtml(chord.root)} ${chord.quality}</span>
+            <span class="chord-notes">
+              ${chord.notes.map(
+                (note, noteIndex) => html`${noteIndex > 0 ? ' ' : ''}${pitchHtml(note)}`,
+              )}
+            </span>
+          </div>
+        </div>
+        <div class="chord-visuals">
+          <figure class="visual visual-staff">
+            <svg
+              class="staff-svg chord-staff"
+              viewBox="0 0 ${STAFF_WIDTH} ${STAFF_HEIGHT}"
+              role="img"
+              aria-label="Notation for ${chordLabel}: ${notesLabel}"
+            >
+              ${staffLinesSvg()} ${clefSvg()} ${chordStaffSvg(chord)}
+            </svg>
+            <figcaption>Notation</figcaption>
+          </figure>
+          <figure class="visual visual-guitar">
+            <svg
+              class="guitar-svg"
+              viewBox="0 0 ${GUITAR_WIDTH} ${GUITAR_HEIGHT}"
+              role="img"
+              aria-label="Guitar chord diagram for ${chordLabel}, frets from low E: ${fretsLabel}"
+            >
+              ${guitarDiagramSvg(chord)}
+            </svg>
+            <figcaption>Guitar</figcaption>
+          </figure>
+          <figure class="visual visual-piano">
+            <svg
+              class="piano-svg"
+              viewBox="0 0 ${PIANO_WIDTH} ${PIANO_HEIGHT}"
+              role="img"
+              aria-label="Piano keys highlighting ${notesLabel}"
+            >
+              ${pianoKeyboardSvg(chord)}
+            </svg>
+            <figcaption>Piano</figcaption>
+          </figure>
+        </div>
+      </li>
     `;
   }
 
@@ -116,7 +200,7 @@ export class CotfKeyDetail extends LitElement {
       :host {
         display: block;
         width: 100%;
-        max-width: 460px;
+        max-width: 560px;
       }
 
       .acc {
@@ -229,7 +313,23 @@ export class CotfKeyDetail extends LitElement {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
+        gap: 12px 18px;
+      }
+
+      .signature-visual {
+        flex: 0 1 150px;
+        min-width: 124px;
+        padding: 6px 8px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--text) 3.5%, transparent);
+      }
+
+      .signature-copy {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
       }
 
       .signature-summary {
@@ -254,6 +354,51 @@ export class CotfKeyDetail extends LitElement {
         font-size: 13.5px;
         font-weight: 640;
         line-height: 1.45;
+      }
+
+      .staff-svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      .staff-line {
+        stroke: color-mix(in srgb, var(--text) 27%, transparent);
+        stroke-width: 0.9;
+      }
+
+      .staff-ledger {
+        stroke: var(--text);
+        stroke-width: 1.1;
+      }
+
+      .staff-stem {
+        stroke: var(--text);
+        stroke-width: 1.35;
+        stroke-linecap: round;
+      }
+
+      .staff-notehead {
+        fill: var(--text);
+      }
+
+      .staff-clef,
+      .staff-accidental {
+        font-family: 'Circle Music';
+        font-weight: 400;
+      }
+
+      .staff-clef {
+        fill: var(--text);
+      }
+
+      .staff-accidental.sharp {
+        fill: var(--accent-strong);
+      }
+
+      .staff-accidental.flat {
+        fill: var(--cool-strong);
       }
 
       .scale {
@@ -293,28 +438,44 @@ export class CotfKeyDetail extends LitElement {
       .chords {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 10px;
         margin: 0;
         padding: 0;
         list-style: none;
       }
 
       .chord {
-        display: grid;
-        grid-template-columns: 38px minmax(0, 1fr) auto;
-        align-items: center;
+        display: flex;
+        flex-direction: column;
         gap: 10px;
-        padding: 7px 4px;
+        padding: 11px 11px 10px;
+        border-radius: 16px;
+        border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+        background: color-mix(in srgb, var(--text) 2.5%, transparent);
       }
 
-      .chord + .chord {
-        border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+      .chord-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .chord-labels {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 3px 10px;
+        min-width: 0;
       }
 
       .roman {
         display: grid;
+        flex: none;
         place-items: center;
+        min-width: 38px;
         height: 26px;
+        padding: 0 6px;
         border-radius: 8px;
         background: color-mix(in srgb, var(--text) 7%, transparent);
         color: var(--text-muted);
@@ -347,11 +508,149 @@ export class CotfKeyDetail extends LitElement {
         white-space: nowrap;
       }
 
+      .chord-visuals {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        align-items: stretch;
+      }
+
+      .visual {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        margin: 0;
+        padding: 7px 5px 5px;
+        border-radius: 11px;
+        border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+        background: color-mix(in srgb, var(--text) 3%, transparent);
+      }
+
+      .visual svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+
+      .visual-staff svg {
+        max-width: 136px;
+        margin-block: auto;
+      }
+
+      .visual-guitar svg {
+        max-width: 62px;
+        margin-block: auto;
+      }
+
+      .visual-piano svg {
+        max-width: 118px;
+        margin-block: auto;
+      }
+
+      .visual figcaption {
+        color: var(--text-muted);
+        font-size: 9px;
+        font-weight: 660;
+        letter-spacing: 0.12em;
+        line-height: 1.25;
+        text-transform: uppercase;
+      }
+
+      .guitar-string,
+      .guitar-fret {
+        stroke: color-mix(in srgb, var(--text) 37%, transparent);
+        stroke-width: 1;
+        stroke-linecap: round;
+      }
+
+      .guitar-nut {
+        stroke: var(--text);
+        stroke-width: 2.4;
+        stroke-linecap: butt;
+      }
+
+      .guitar-fret-label {
+        fill: var(--text-muted);
+        font-size: 8px;
+        font-weight: 650;
+      }
+
+      .guitar-open {
+        fill: none;
+        stroke: var(--text-muted);
+        stroke-width: 1.25;
+      }
+
+      .guitar-open.root {
+        stroke: var(--accent);
+      }
+
+      .guitar-muted {
+        stroke: var(--text-muted);
+        stroke-width: 1.25;
+        stroke-linecap: round;
+      }
+
+      .guitar-dot {
+        fill: var(--text);
+      }
+
+      .guitar-dot.root {
+        fill: var(--accent);
+      }
+
+      .piano-key {
+        stroke-width: 1;
+      }
+
+      .piano-key.white {
+        fill: var(--piano-white);
+        stroke: var(--piano-white-stroke);
+      }
+
+      .piano-key.black {
+        fill: var(--piano-black);
+        stroke: var(--piano-black-stroke);
+      }
+
+      .piano-key.white.active {
+        fill: color-mix(in srgb, var(--accent) 55%, var(--piano-white));
+      }
+
+      .piano-key.black.active {
+        fill: color-mix(in srgb, var(--accent) 64%, var(--piano-black));
+      }
+
+      .piano-key.active.root {
+        fill: var(--accent);
+      }
+
       @media (prefers-reduced-motion: no-preference) {
         .spelling-option {
           transition:
             color var(--duration-fast) ease,
             background-color var(--duration-fast) ease;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .chord-visuals {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .visual-piano {
+          grid-column: 1 / -1;
+        }
+
+        .visual-staff svg {
+          max-width: 128px;
+        }
+
+        .visual-piano svg {
+          max-width: 140px;
         }
       }
 

@@ -4,7 +4,8 @@ An installable, offline-first circle-of-fifths PWA for learning music theory.
 
 **Live app:** <https://alisabzevari.github.io/circle/>
 
-Pick a major key on the wheel to see its key signature, scale and all seven diatonic chords. The
+Pick a major key on the wheel to see its key signature on a treble staff, scale and all seven
+diatonic chords — each with staff notation, a guitar chord diagram and highlighted piano keys. The
 relative minor follows the selection, the enharmonic slot toggles between F♯ and G♭, and the whole
 app keeps working without a network connection after the first visit.
 
@@ -12,18 +13,22 @@ app keeps working without a network connection after the first visit.
 
 - **Interactive SVG wheel** — 12 major keys outer ring, 12 relative minors inner ring, with the
   sharp side in warm amber and the flat side in cool blue.
-- **Complete detail panel** — key name, relative minor, key signature and accidentals in order,
-  seven-note scale, and seven diatonic triads with roman numerals, qualities and spelled notes.
+- **Complete detail panel** — key name, relative minor, key signature drawn on a treble staff with
+  the accidentals listed in order, and the seven-note scale.
+- **Diatonic chords with three visual aids** — every triad shows roman numeral, quality and spelled
+  notes plus compact treble-staff notation, a guitar chord diagram and a one-octave piano keyboard
+  with the root highlighted.
 - **Enharmonic toggle** — F♯ major / D♯ minor ↔ G♭ major / E♭ minor on slot 6, updating the wheel,
-  panel, URL and hub colours together.
+  panel, staff notation, chord diagrams, URL and hub colours together.
 - **Keyboard and screen-reader friendly** — the wheel is a single tab stop with roving focus
-  (arrows, Home, End, Enter/Space); selection follows focus; the panel announces key changes.
-- **Deep links and persistence** — `?key=D` selects a key on load; otherwise the last selection and
-  theme come from `localStorage`, falling back to C major and the system theme.
+  (arrows, Home, End, Enter/Space); selection follows focus; the panel announces key changes and
+  every diagram has a descriptive label.
+- **Deep links and persistence** — `?key=D` selects a key on load; otherwise the last selection
+  comes from `localStorage`, falling back to C major.
 - **Installable PWA** — web manifest, icons, precached app shell and fonts via Workbox, an install
   button when the browser offers one, and an update prompt when a new version is waiting.
-- **Light and dark themes** — follows `prefers-color-scheme` by default, with a System / Light /
-  Dark switch and a no-flash inline bootstrap script.
+- **Dark-only interface** — one polished dark theme with `color-scheme: dark`; there is no light
+  theme or theme selector.
 
 ## Tech stack
 
@@ -77,27 +82,30 @@ npx playwright install chromium
   Node. `src/domain/**` and `src/presentation/**` are enforced at 100% statements, branches,
   functions and lines.
 - **Component tests** (`src/components/*.test.ts`) run in real Chromium via Vitest browser mode:
-  wheel rendering and keyboard navigation, enharmonic toggle, detail panel, theme toggle, update
-  prompt, install button and app shell wiring.
+  wheel rendering and keyboard navigation, enharmonic toggle, detail panel (including key-signature
+  staff and chord staff/guitar/piano visuals), update prompt, install button and app shell wiring.
 - **E2E tests** (`tests/e2e/`) drive the production build served by `vite preview`:
-  - cold load and theory content for D major, A minor and other keys;
+  - cold load and theory content for C, D major and other keys, including staff notation, guitar
+    diagrams and piano keys for every diatonic chord;
   - click, keyboard-only, deep-link and invalid-query flows;
-  - F♯ ↔ G♭ spelling across wheel, panel and URL;
-  - theme switching, persistence and live `prefers-color-scheme` emulation;
+  - F♯ ↔ G♭ spelling across wheel, panel, URL and diagrams;
+  - dark-only rendering with persisted preferences and no theme selector, even when the OS prefers
+    light;
   - offline reload and interaction after service-worker activation (including a second offline
     reload);
   - manifest, icons and service-worker scope under `/circle/`;
-  - `@axe-core/playwright` checks in both themes (no serious/critical violations);
-  - no horizontal scrolling at 320 px.
+  - `@axe-core/playwright` checks for the wheel, notation, guitar and piano diagrams (no
+    serious/critical violations);
+  - no horizontal scrolling or clipped diagrams at 320 px.
 
 ## Project structure
 
 ```text
 src/
 ├─ domain/          Pure music theory: line of fifths, spellings, signatures, scales, triads
-├─ presentation/    Formatting helpers and SVG wheel geometry
-├─ state/           Store, persistence, URL sync, theme application, Lit context bridge
-├─ components/      Lit custom elements (app shell, header, wheel, detail panel, toggles, prompts)
+├─ presentation/    Formatting, SVG wheel geometry and staff/guitar/piano layout
+├─ state/           Store, persistence, URL sync and Lit context bridge
+├─ components/      Lit custom elements (app shell, header, wheel, detail panel, diagrams, prompts)
 ├─ pwa/             Service-worker registration and update lifecycle
 ├─ styles/          Design tokens, base styles, shared shadow-DOM styles
 ├─ assets/fonts/    Self-hosted Inter variable + Noto Music subset with OFL licences
@@ -114,7 +122,7 @@ specs/              Approved product/architecture spec (001-circle-of-fifths-pwa
 
 - The manifest is emitted at `/circle/manifest.webmanifest` with `start_url` and `scope` set to
   `/circle/`, `display: standalone`, and 192/512/maskable icons.
-- Workbox precaches the built HTML, JS, CSS, fonts, SVG and icons (about 185 KiB), with
+- Workbox precaches the built HTML, JS, CSS, fonts, SVG and icons (about 192 KiB), with
   `navigateFallback: index.html` for offline reloads and `clientsClaim: true`.
 - `registerType: 'prompt'` means a newly deployed version waits; the app shows a bottom toast with
   **Reload**, which activates the waiting service worker and reloads. Registration is guarded to
@@ -152,8 +160,8 @@ state), or re-run the jobs of an earlier successful workflow run from the Action
 
 - **Inter** (variable) — UI text, licensed under the SIL Open Font License 1.1
   (`src/assets/fonts/OFL-Inter.txt`).
-- **Noto Music** (subset covering musical symbols/accidentals) — renders ♯/♭/♮ with the rest of the
-  typography, licensed under the SIL Open Font License 1.1
-  (`src/assets/fonts/OFL-NotoMusic.txt`).
+- **Noto Music** (subset covering the treble clef and musical symbols/accidentals) — renders 𝄞,
+  ♯/♭/♮ and note symbols with the rest of the typography, licensed under the SIL Open Font License
+  1.1 (`src/assets/fonts/OFL-NotoMusic.txt`).
 
 Application code is provided as-is for this repository.

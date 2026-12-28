@@ -2,7 +2,6 @@ import { LitElement, css, html, type TemplateResult } from 'lit';
 import { ContextProvider } from '@lit/context';
 import { AppStore, loadInitialState } from '../state/app-store';
 import { appStateContext } from '../state/context';
-import { applyTheme } from '../state/theme';
 import { shadowBase } from '../styles/shadow';
 import './app-header';
 import './cotf-wheel';
@@ -14,9 +13,7 @@ export class AppShell extends LitElement {
 
   constructor() {
     super();
-    const initial = loadInitialState();
-    this.store = new AppStore(initial);
-    applyTheme(initial.theme);
+    this.store = new AppStore(loadInitialState());
     new ContextProvider(this, { context: appStateContext, initialValue: this.store });
   }
 
@@ -57,7 +54,7 @@ export class AppShell extends LitElement {
       .layout {
         display: grid;
         gap: clamp(20px, 4vw, 44px);
-        align-items: center;
+        align-items: start;
         justify-items: center;
         max-width: 1180px;
         margin-inline: auto;
@@ -82,6 +79,12 @@ export class AppShell extends LitElement {
           min-height: calc(100dvh - var(--header-height));
           padding-top: 24px;
           padding-bottom: 48px;
+        }
+
+        .stage {
+          position: sticky;
+          top: calc(var(--header-height) + 16px);
+          align-self: start;
         }
       }
     `,

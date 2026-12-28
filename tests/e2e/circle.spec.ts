@@ -56,8 +56,23 @@ test.describe('circle of fifths', () => {
 
     await expectKey(page, 'C major', 'A minor');
     await expect(detail(page).signature).toHaveText('No sharps or flats');
+    await expect(detail(page).signatureStaff).toBeVisible();
+    await expect(detail(page).signatureAccidentals).toHaveCount(0);
+    await expect(detail(page).signatureStaff.locator('.staff-clef')).toHaveText('𝄞');
     await expect(detail(page).scale).toHaveText(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
     await expect(detail(page).chords).toHaveCount(7);
+    await expect(detail(page).chordStaffs).toHaveCount(7);
+    await expect(detail(page).guitarDiagrams).toHaveCount(7);
+    await expect(detail(page).pianoKeyboards).toHaveCount(7);
+    // Every chord card shows notation, guitar diagram and piano keys.
+    const tonic = detail(page).chords.nth(0);
+    await expect(tonic.locator('.staff-notehead')).toHaveCount(3);
+    await expect(tonic.locator('.guitar-dot')).toHaveCount(3);
+    await expect(tonic.locator('.guitar-open')).toHaveCount(2);
+    await expect(tonic.locator('.guitar-muted')).toHaveCount(1);
+    await expect(tonic.locator('.piano-key')).toHaveCount(12);
+    await expect(tonic.locator('.piano-key.active')).toHaveCount(3);
+    await expect(tonic.locator('figcaption')).toHaveText(['Notation', 'Guitar', 'Piano']);
     await expect(page).toHaveURL(/\/circle\/$/);
   });
 
@@ -69,6 +84,12 @@ test.describe('circle of fifths', () => {
     await expectKey(page, 'D major', 'B minor');
     await expect(detail(page).signature).toHaveText('2 sharps');
     await expect(detail(page).chips).toHaveText(['F♯', 'C♯']);
+    await expect(detail(page).signatureStaff).toHaveAttribute(
+      'aria-label',
+      'Key signature on a treble staff: 2 sharps (F♯, C♯)',
+    );
+    await expect(detail(page).signatureAccidentals).toHaveCount(2);
+    await expect(detail(page).signatureAccidentals).toHaveText(['♯', '♯']);
     await expect(detail(page).scale).toHaveText(['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯']);
     await expect(detail(page).chords).toHaveText([
       /I\s*D major\s*D F♯ A/,
@@ -79,6 +100,16 @@ test.describe('circle of fifths', () => {
       /vi\s*B minor\s*B D F♯/,
       /vii°\s*C♯ diminished\s*C♯ E G/,
     ]);
+
+    // D major's tonic chord: D F♯ A on the staff, xx0232 on guitar, D/F♯/A on piano.
+    const dMajor = detail(page).chords.nth(0);
+    await expect(dMajor.locator('.staff-notehead')).toHaveCount(3);
+    await expect(dMajor.locator('.staff-accidental')).toHaveCount(1);
+    await expect(dMajor.locator('.staff-accidental')).toHaveText('♯');
+    await expect(dMajor.locator('.guitar-dot')).toHaveCount(3);
+    await expect(dMajor.locator('.guitar-open')).toHaveCount(1);
+    await expect(dMajor.locator('.guitar-muted')).toHaveCount(2);
+    await expect(dMajor.locator('.piano-key.active')).toHaveCount(3);
 
     await expect(page).toHaveURL(/\/circle\/\?key=D$/);
     await expect(page.locator('cotf-wheel g[data-key="D"]')).toHaveAttribute(
@@ -168,7 +199,13 @@ test.describe('circle of fifths', () => {
     await expect(page).toHaveURL(/\/circle\/\?key=Gb$/);
     await expect(detail(page).signature).toHaveText('6 flats');
     await expect(detail(page).chips).toHaveText(['B♭', 'E♭', 'A♭', 'D♭', 'G♭', 'C♭']);
+    await expect(detail(page).signatureAccidentals).toHaveCount(6);
+    await expect(detail(page).signatureAccidentals).toHaveText(['♭', '♭', '♭', '♭', '♭', '♭']);
     await expect(detail(page).scale).toHaveText(['G♭', 'A♭', 'B♭', 'C♭', 'D♭', 'E♭', 'F']);
+    // C♭ major (IV) sits on a ledger line below the staff and needs three flat accidentals.
+    const cFlatMajor = detail(page).chords.nth(3);
+    await expect(cFlatMajor.locator('.staff-ledger')).toHaveCount(1);
+    await expect(cFlatMajor.locator('.staff-accidental')).toHaveText(['♭', '♭', '♭']);
     await expect(page.locator('cotf-wheel .major-label').nth(6)).toHaveText('G♭');
     await expect(page.locator('cotf-wheel .minor-label').nth(6)).toHaveText('E♭m');
     await expect(page.locator('cotf-wheel .hub-tonic')).toHaveText('G♭');
@@ -219,56 +256,35 @@ test.describe('circle of fifths', () => {
   });
 });
 
-test.describe('theme', () => {
-  test('theme toggle sets data-theme, persists across reload, and System follows the OS', async ({
+test.describe('dark-only theme', () => {
+  test('always renders the dark theme and has no theme selector, even when the OS prefers light', async ({
     page,
   }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'light' });
     await openApp(page);
 
     const root = page.locator('html');
     await expect(root).not.toHaveAttribute('data-theme', /.*/);
-    await expect(page.locator('meta[name="theme-color"][media*="dark"]')).toHaveAttribute(
-      'content',
-      '#080c16',
-    );
+    await expect(page.locator('theme-toggle')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Color theme' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /theme/i })).toHaveCount(0);
 
-    const darkButton = page.getByRole('button', { name: 'Dark theme' });
-    const lightButton = page.getByRole('button', { name: 'Light theme' });
-    const autoButton = page.getByRole('button', { name: 'System theme' });
-    await expect(autoButton).toHaveAttribute('aria-pressed', 'true');
-
-    await lightButton.click();
-    await expect(root).toHaveAttribute('data-theme', 'light');
-    await expect(lightButton).toHaveAttribute('aria-pressed', 'true');
-    await expect(autoButton).toHaveAttribute('aria-pressed', 'false');
-    await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-      .toBe('rgb(244, 241, 233)');
-
-    await page.reload();
-    await expect(page.locator('cotf-wheel g.major')).toHaveCount(12);
-    await expect(root).toHaveAttribute('data-theme', 'light');
-    await expect(lightButton).toHaveAttribute('aria-pressed', 'true');
-
-    await darkButton.click();
-    await expect(root).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#080c16');
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute('content', 'dark');
     await expect
       .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
       .toBe('rgb(8, 12, 22)');
-    await page.reload();
-    await expect(page.locator('cotf-wheel g.major')).toHaveCount(12);
-    await expect(root).toHaveAttribute('data-theme', 'dark');
-    await expect(darkButton).toHaveAttribute('aria-pressed', 'true');
-
-    // Back to System: the OS preference decides again and changes are followed live.
-    await autoButton.click();
-    await expect(root).not.toHaveAttribute('data-theme', /.*/);
-    await page.emulateMedia({ colorScheme: 'light' });
     await expect
-      .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
-      .toBe('rgb(244, 241, 233)');
-    await page.emulateMedia({ colorScheme: 'dark' });
+      .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme))
+      .toBe('dark');
+
+    // Legacy stored preferences from the old theme toggle are ignored without breaking boot.
+    await page.evaluate(() => {
+      localStorage.setItem('circle:prefs:v1', JSON.stringify({ selectedKey: 'E', theme: 'light' }));
+    });
+    await page.reload();
+    await expectKey(page, 'E major', 'C♯ minor');
     await expect
       .poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor))
       .toBe('rgb(8, 12, 22)');
@@ -320,6 +336,14 @@ test.describe('deep links and layout', () => {
 
     const hitBox = await page.locator('cotf-wheel g[data-key="C"]').boundingBox();
     expect(hitBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+
+    // All three chord diagrams fit the narrow card without clipping or overflow.
+    await expect(detail(page).chordStaffs).toHaveCount(7);
+    await expect(detail(page).guitarDiagrams).toHaveCount(7);
+    await expect(detail(page).pianoKeyboards).toHaveCount(7);
+    for (const svg of await detail(page).chordStaffs.all()) {
+      expect((await svg.boundingBox())?.width ?? 0).toBeGreaterThan(40);
+    }
 
     await page.getByRole('button', { name: /^F♯ major, 6 sharps/ }).click();
     await expectKey(page, 'F♯ major', 'D♯ minor');

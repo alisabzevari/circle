@@ -2,14 +2,12 @@ import { enharmonicPartner } from '../domain/circle';
 import { isKeyId } from '../domain/keys';
 import type { KeyId } from '../domain/types';
 import { loadPreferences, savePreferences } from './persistence';
-import { applyTheme } from './theme';
-import type { AppState, Preferences, ThemeMode } from './types';
+import type { AppState, Preferences } from './types';
 import { readKeyFromSearch, writeKeyToUrl } from './url-state';
 
 export interface StoreDependencies {
   persist: (prefs: Preferences) => void;
   writeKey: (key: KeyId) => void;
-  applyTheme: (theme: ThemeMode) => void;
 }
 
 const DEFAULT_DEPENDENCIES: StoreDependencies = {
@@ -18,7 +16,6 @@ const DEFAULT_DEPENDENCIES: StoreDependencies = {
     if (typeof window === 'undefined') return;
     writeKeyToUrl(key);
   },
-  applyTheme: (mode) => applyTheme(mode),
 };
 
 /** Resolve the boot state: URL key first, then stored preferences, then defaults. */
@@ -28,7 +25,6 @@ export function loadInitialState(
 ): AppState {
   return {
     selectedKey: readKeyFromSearch(search) ?? prefs.selectedKey,
-    theme: prefs.theme,
     updateReady: false,
   };
 }
@@ -73,14 +69,6 @@ export class AppStore {
     if (partner !== null) this.selectKey(partner);
   }
 
-  setTheme(theme: ThemeMode): void {
-    if (theme === this.state.theme) return;
-    this.state = { ...this.state, theme };
-    this.deps.applyTheme(theme);
-    this.deps.persist(this.preferences());
-    this.emit();
-  }
-
   setUpdateReady(ready: boolean): void {
     if (ready === this.state.updateReady) return;
     this.state = { ...this.state, updateReady: ready };
@@ -104,7 +92,7 @@ export class AppStore {
   }
 
   private preferences(): Preferences {
-    return { selectedKey: this.state.selectedKey, theme: this.state.theme };
+    return { selectedKey: this.state.selectedKey };
   }
 
   private emit(): void {
