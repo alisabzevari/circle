@@ -1,0 +1,146 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/Users/alisabzevari/.local/share/opencode-v2-lsp-support"],
+  "lsp": {
+    "typescript": {
+      "command": ["./node_modules/.bin/tsc", "--lsp", "--stdio"],
+      "extensions": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"]
+    }
+  },
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+
+    { "action": "shell", "resource": "git *", "effect": "allow" },
+    { "action": "shell", "resource": "git push *--force*", "effect": "deny" },
+    { "action": "shell", "resource": "git push --force*", "effect": "deny" },
+    { "action": "shell", "resource": "git push *-f*", "effect": "deny" },
+    { "action": "shell", "resource": "git reset --hard *", "effect": "deny" },
+    { "action": "shell", "resource": "git clean *", "effect": "deny" },
+
+    { "action": "shell", "resource": "gh auth status*", "effect": "allow" },
+    { "action": "shell", "resource": "gh repo view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr create *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr edit *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr status*", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
+    { "action": "shell", "resource": "gh pr comment *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run view *", "effect": "allow" },
+    { "action": "shell", "resource": "gh run watch *", "effect": "allow" },
+    { "action": "shell", "resource": "gh workflow list *", "effect": "allow" },
+    { "action": "shell", "resource": "gh workflow view *", "effect": "allow" },
+
+    { "action": "shell", "resource": "npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "npm test *", "effect": "allow" },
+    { "action": "shell", "resource": "npm install *", "effect": "allow" },
+    { "action": "shell", "resource": "npm ci *", "effect": "allow" },
+    { "action": "shell", "resource": "npm ls *", "effect": "allow" },
+    { "action": "shell", "resource": "npm view *", "effect": "allow" },
+    { "action": "shell", "resource": "npm audit *", "effect": "allow" },
+    { "action": "shell", "resource": "npm uninstall *", "effect": "allow" },
+    { "action": "shell", "resource": "npx tsc *", "effect": "allow" },
+    { "action": "shell", "resource": "npx tsx *", "effect": "allow" },
+    { "action": "shell", "resource": "npx vitest *", "effect": "allow" },
+    { "action": "shell", "resource": "npx playwright *", "effect": "allow" },
+    { "action": "shell", "resource": "npx eslint *", "effect": "allow" },
+    { "action": "shell", "resource": "npx prettier *", "effect": "allow" },
+    { "action": "shell", "resource": "npx pwa-assets-generator *", "effect": "allow" },
+    { "action": "shell", "resource": "npx vite *", "effect": "allow" },
+    { "action": "shell", "resource": "git remote *", "effect": "allow" },
+    { "action": "shell", "resource": "git switch *", "effect": "allow" },
+    { "action": "shell", "resource": "git checkout *", "effect": "allow" },
+    { "action": "shell", "resource": "gh api repos/alisabzevari/circle/pages*", "effect": "allow" },
+    { "action": "shell", "resource": "./node_modules/.bin/*", "effect": "allow" },
+    { "action": "shell", "resource": "node *", "effect": "allow" },
+    { "action": "shell", "resource": "NODE_ENV=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "NODE_ENV=* npm test *", "effect": "allow" },
+    { "action": "shell", "resource": "PORT=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "HOST=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "ADMIN_TOKEN=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "LOG_LEVEL=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "LOG_LEVEL=* npm test *", "effect": "allow" },
+    { "action": "shell", "resource": "TEST_DATABASE_URL=* npm test *", "effect": "allow" },
+    { "action": "shell", "resource": "TEST_DATABASE_URL=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "DATABASE_URL=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "ENABLE_SCHEDULER=* npm run *", "effect": "allow" },
+    { "action": "shell", "resource": "LIVE=1 *", "effect": "allow" },
+
+    { "action": "shell", "resource": "psql *", "effect": "allow" },
+    { "action": "shell", "resource": "pg_isready *", "effect": "allow" },
+    { "action": "shell", "resource": "createdb *", "effect": "allow" },
+    { "action": "shell", "resource": "dropdb *", "effect": "deny" },
+    {
+      "action": "shell",
+      "resource": "pg_ctl -D /opt/homebrew/var/postgresql@18 *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "/opt/homebrew/opt/postgresql@18/bin/psql *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "/opt/homebrew/opt/postgresql@18/bin/pg_isready *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "/opt/homebrew/opt/postgresql@18/bin/createdb *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "/opt/homebrew/opt/postgresql@18/bin/pg_ctl *",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "export PATH=\"/opt/homebrew/opt/postgresql@18/bin:$PATH\"*",
+      "effect": "allow"
+    },
+
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "find *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "sed -n *", "effect": "allow" },
+    { "action": "shell", "resource": "sort *", "effect": "allow" },
+    { "action": "shell", "resource": "uniq *", "effect": "allow" },
+    { "action": "shell", "resource": "cut *", "effect": "allow" },
+    { "action": "shell", "resource": "tr *", "effect": "allow" },
+    { "action": "shell", "resource": "awk *", "effect": "allow" },
+    { "action": "shell", "resource": "diff *", "effect": "allow" },
+    { "action": "shell", "resource": "strings *", "effect": "allow" },
+    { "action": "shell", "resource": "file *", "effect": "allow" },
+    { "action": "shell", "resource": "stat *", "effect": "allow" },
+    { "action": "shell", "resource": "du *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd", "effect": "allow" },
+    { "action": "shell", "resource": "echo *", "effect": "allow" },
+    { "action": "shell", "resource": "mkdir *", "effect": "allow" },
+    { "action": "shell", "resource": "cp *", "effect": "allow" },
+    { "action": "shell", "resource": "touch *", "effect": "allow" },
+    { "action": "shell", "resource": "sleep *", "effect": "allow" },
+    { "action": "shell", "resource": "lsof *", "effect": "allow" },
+
+    { "action": "shell", "resource": "curl -sS *", "effect": "allow" },
+    { "action": "shell", "resource": "curl -s *", "effect": "allow" },
+    { "action": "shell", "resource": "curl -sSL *", "effect": "allow" },
+    { "action": "shell", "resource": "curl -sSf *", "effect": "allow" },
+    { "action": "shell", "resource": "curl -fsS *", "effect": "allow" },
+
+    { "action": "shell", "resource": "rm *", "effect": "deny" },
+    { "action": "shell", "resource": "mv *", "effect": "deny" },
+    { "action": "shell", "resource": "sudo *", "effect": "deny" },
+
+    { "action": "external_directory", "resource": "/private/tmp/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/tmp/*", "effect": "allow" }
+  ]
+}

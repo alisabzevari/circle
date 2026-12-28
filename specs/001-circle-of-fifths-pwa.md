@@ -269,13 +269,16 @@ Colocated unit tests live next to their source (`*.test.ts`), e.g. `src/domain/k
 | `app-shell` | Top-level grid/flex layout, provides the store via context, sets `color-scheme`. | Light DOM container; children use Shadow DOM. |
 | `app-header` | Wordmark, `<theme-toggle>`, `<app-install-button>`. | Sticky on scroll. |
 | `theme-toggle` | Segmented control: System · Light · Dark, with `aria-pressed`/radio semantics. | Reflects OS changes while in "system" mode. |
-| `cotf-wheel` | Renders the SVG from `circle.ts` + `wheel-geometry.ts`; roving-tabindex keyboard navigation; emits `key-select` and `spelling-toggle` events. | Presentational + interaction only; no theory logic inside. |
-| `cotf-key-detail` | Renders the selected key's signature, scale and diatonic chords; hosts the enharmonic toggle. | Uses ARIA live region so screen readers announce key changes. |
+| `cotf-wheel` | Renders the SVG from `circle.ts` + `wheel-geometry.ts`; roving-tabindex keyboard navigation; writes selections straight to the store via `StoreController` (no custom DOM events). | Presentational + interaction only; no theory logic inside. |
+| `cotf-key-detail` | Renders the selected key's signature, scale and diatonic chords; hosts the enharmonic toggle, which also writes to the store via `StoreController`. | Uses ARIA live region so screen readers announce key changes. |
 | `app-update-prompt` | Bottom toast when a new service worker is waiting; "Reload" calls `updateSW(true)`. | Dismissible; re-offered on next launch. |
 | `app-install-button` | Appears only when `beforeinstallprompt` has fired; calls `prompt()`. | Hidden entirely on unsupported browsers. |
 
-Each component is a standalone custom element (`@customElement('cotf-wheel')`), styled via its own
-Shadow DOM stylesheet composed from shared tokens (`adoptedStyleSheets` with a shared sheet).
+Each component is a standalone custom element registered with `customElements.define(...)` and
+styled via its own Shadow DOM stylesheet composed from shared CSS (tokens inherited from `:root`, a
+small `shadowBase` reset imported from `src/styles/shadow.ts`). Components share the store by
+consuming the Lit context through `StoreController`; the service worker is registered from
+`src/main.ts` after `<app-shell>` is attached.
 
 ### 5.6 State management
 
@@ -494,11 +497,12 @@ jobs:
           node-version: 24        # Active LTS
           cache: npm
       - run: npm ci
+      # Component tests and E2E both run in real Chromium.
+      - run: npx playwright install --with-deps chromium
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test          # vitest run: unit + component (browser provider)
       - run: npm run build         # outputs dist/ with SW + manifest
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e      # against vite preview at /circle/
       - uses: actions/upload-artifact@v4
         with:
@@ -566,7 +570,7 @@ add a separate Cloudflare Pages / Netlify preview job rather than changing the p
 ### 8.5 Repository hygiene
 
 - `.gitignore`: `node_modules/`, `dist/`, `dev-dist/`, `coverage/`, `playwright-report/`,
-  `test-results/`, `.DS_Store`, `*.local`.
+  `test-results/`, `.vitest/`, `.DS_Store`, `*.local`.
 - `.github/dependabot.yml`: weekly updates for `npm` and `github-actions`, minor/patch grouped.
 - Branch protection on `master` (recommended): require the `verify` check and PRs before merging.
 
@@ -683,12 +687,13 @@ by Lit 3), `types: ["vite/client", "vite-plugin-pwa/client"]`, `noEmit: true`.
 
 ---
 
-## 12. Open questions
+## 12. Open questions (resolved before implementation)
 
-1. **Brand:** keep "Circle" as the short name with "Circle of Fifths" as the descriptor, or name it
-   something else? (Affects manifest, header wordmark, icon.)
-2. **Enharmonic default:** is F♯ major (default, toggle to G♭) the preferred default at slot 6?
-3. **Visual direction:** dark-first ink/navy with amber (sharp) vs cool (flat) accents — any brand
-   colour, font preference, or reference app/site to match?
-4. **Detail panel depth for v1:** are scale notes + all seven diatonic chords wanted now, or should
-   v1 show only the signature and relative minor?
+1. **Brand:** "Circle" as the short name with "Circle of Fifths" as the descriptor (manifest, header
+   wordmark, icon).
+2. **Enharmonic default:** F♯ major / D♯ minor is the default at slot 6, with an in-place toggle to
+   G♭ major / E♭ minor.
+3. **Visual direction:** dark-first ink/navy with amber (sharp) vs cool blue (flat) accents;
+   self-hosted Inter for UI text plus a Noto Music subset for accidentals.
+4. **Detail panel depth for v1:** key signature, relative minor, all seven scale notes and all seven
+   diatonic chords.

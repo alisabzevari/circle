@@ -1,0 +1,78 @@
+/* Self-hosted fonts (offline-safe). Inter for UI text; Noto Music subset for accidentals. */
+@font-face {
+  font-family: 'Inter Variable';
+  src: url('../assets/fonts/inter-variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Circle Music';
+  src: url('../assets/fonts/circle-music.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+2669-266F, U+1D12A-1D12B;
+}
+
+/*
+ * Design tokens. Every colour is declared with light-dark() so a single definition serves
+ * both themes: the OS preference decides by default, and `data-theme` on <html> pins one.
+ */
+:root {
+  color-scheme: light dark;
+
+  --font-sans: 'Inter Variable', 'Circle Music', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --bg: light-dark(#f4f1e9, #080c16);
+  --glow-warm: light-dark(rgba(242, 169, 59, 0.26), rgba(246, 181, 69, 0.13));
+  --glow-cool: light-dark(rgba(79, 110, 247, 0.16), rgba(127, 149, 255, 0.15));
+
+  --surface: light-dark(rgba(255, 255, 255, 0.72), rgba(15, 22, 38, 0.72));
+  --surface-raised: light-dark(#ffffff, #18223a);
+  --border: light-dark(rgba(23, 27, 38, 0.1), rgba(148, 163, 192, 0.16));
+  --border-strong: light-dark(rgba(23, 27, 38, 0.2), rgba(148, 163, 192, 0.32));
+
+  --text: light-dark(#161a25, #eef2fb);
+  --text-muted: light-dark(#586176, #96a3c0);
+
+  /* Sharp side: warm amber. Flat side: cool indigo. */
+  --accent: light-dark(#f0a52e, #f6b545);
+  --accent-strong: light-dark(#9a5b00, #ffc65c);
+  --on-accent: #1d1403;
+  --cool: light-dark(#4c66e8, #7f95ff);
+  --cool-strong: light-dark(#3648c4, #9fb0ff);
+  --on-cool: light-dark(#ffffff, #0a1026);
+  --focus: light-dark(#1f6feb, #8fc7ff);
+
+  --wedge-major: light-dark(#fffdf8, #16203a);
+  --wedge-major-hover: light-dark(#fbf1dd, #1d2b4c);
+  --wedge-minor: light-dark(#ebe4d4, #0f1830);
+  --wedge-stroke: light-dark(rgba(23, 27, 38, 0.07), rgba(4, 8, 16, 0.9));
+  --hub-fill: light-dark(#ffffff, #0d1527);
+
+  --shadow-card: light-dark(
+    0 24px 60px -26px rgba(60, 44, 10, 0.32),
+    0 28px 70px -30px rgba(0, 0, 0, 0.78)
+  );
+
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --header-height: 64px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 170ms;
+  --duration-base: 260ms;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

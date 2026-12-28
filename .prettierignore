@@ -1,0 +1,11 @@
+dist
+dev-dist
+coverage
+playwright-report
+test-results
+.vitest
+node_modules
+public
+specs
+package-lock.json
+src/assets/fonts
