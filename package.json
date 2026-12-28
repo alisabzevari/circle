@@ -29,7 +29,7 @@
     "@eslint/js": "^10.0.1",
     "@open-wc/testing-helpers": "^3.0.1",
     "@playwright/test": "^1.66.1",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
