@@ -1,6 +1,5 @@
 import { LitElement, css, html, svg, type TemplateResult } from 'lit';
 import { shadowBase } from '../styles/shadow';
-import './theme-toggle';
 import './app-install-button';
 
 const BRAND_DOTS: readonly { cx: number; cy: number; tone: 'natural' | 'sharp' | 'flat' }[] = [
@@ -41,7 +40,6 @@ export class AppHeader extends LitElement {
           </div>
           <div class="actions">
             <app-install-button></app-install-button>
-            <theme-toggle></theme-toggle>
           </div>
         </div>
       </header>

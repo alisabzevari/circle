@@ -6,7 +6,6 @@ import type { AppState } from '../state/types';
 
 export const TEST_INITIAL_STATE: AppState = {
   selectedKey: 'C',
-  theme: 'system',
   updateReady: false,
 };
 
@@ -31,14 +30,14 @@ if (!customElements.get('test-store-provider')) {
   customElements.define('test-store-provider', TestStoreProvider);
 }
 
-/** Create a store with no-op side effects so tests stay isolated from URL/storage/theme. */
+/** Create a store with no-op side effects so tests stay isolated from URL/storage. */
 export function createTestStore(
   state: Partial<AppState> = {},
   deps: Partial<ConstructorParameters<typeof AppStore>[1]> = {},
 ): AppStore {
   return new AppStore(
     { ...TEST_INITIAL_STATE, ...state },
-    { persist: () => undefined, writeKey: () => undefined, applyTheme: () => undefined, ...deps },
+    { persist: () => undefined, writeKey: () => undefined, ...deps },
   );
 }
 

@@ -7,6 +7,10 @@
 | **Repository** | `git@github.com:alisabzevari/circle.git` (default branch: `master`) |
 | **Deployed URL** | https://alisabzevari.github.io/circle/ |
 
+> **Revision (2026-12-28):** the interface is **dark-only** (the light theme and theme selector are
+> removed). The key signature is shown as treble-staff notation, and every diatonic chord includes
+> staff notation, a guitar chord diagram and highlighted piano keys.
+
 ---
 
 ## 1. Summary
@@ -29,7 +33,7 @@ to `master` to GitHub Pages. The app itself is scaffolded in a follow-up step ag
 - Interactive circle of fifths as the single, centered hero of the app.
 - A solid, testable foundation: pure music-theory domain logic separated from the UI, so future
   features (ear training, progressions, other scales) can be added without rework.
-- Light and dark themes with a modern, polished look.
+- A single dark theme with a modern, polished look (no light theme or theme selector).
 - Automatic deployment to GitHub Pages on every push/merge to `master`, gated by CI checks.
 
 ### Non-goals (v1)
@@ -69,7 +73,7 @@ Twelve equal segments arranged in a circle, ordered clockwise from the top:
 - C is the neutral anchor at the top (no accidentals). A useful visual cue: colour the sharp side
   warm and the flat side cool (see §7).
 - The wheel is drawn as **inline SVG** generated from pure geometry functions — crisp at any size,
-  themeable with CSS variables, accessible and testable.
+  styled with CSS variables, accessible and testable.
 
 ### 3.2 Interaction
 
@@ -90,20 +94,27 @@ Twelve equal segments arranged in a circle, ordered clockwise from the top:
 For the selected major key, show:
 
 1. **Key name** (e.g. "D major") and its **relative minor** ("B minor").
-2. **Key signature:** number of sharps/flats and the list of affected notes, in order
+2. **Key signature:** drawn on a treble staff with the clef and accidentals at their standard
+   positions, alongside the number of sharps/flats and the list of affected notes, in order
    (e.g. `F♯ C♯`).
 3. **Scale notes** in order (`D E F♯ G A B C♯`), spelled correctly for the key.
 4. **Diatonic chords:** for each scale degree, the roman numeral (I–vii°), chord name and quality
-   (e.g. `IV — G major`, `ii — E minor`, `vii° — C♯ diminished`), correctly spelled for the key.
+   (e.g. `IV — G major`, `ii — E minor`, `vii° — C♯ diminished`) and spelled notes, correctly
+   spelled for the key. Every chord card also shows three compact diagrams:
+   - **Staff notation:** a root-position treble triad with the chord's accidentals, stem and any
+     ledger line.
+   - **Guitar chord diagram:** a six-string shape with nut or base-fret label, open/muted markers
+     and root notes highlighted.
+   - **Piano keys:** a one-octave C–B keyboard with the chord's pitch classes highlighted and the
+     root distinct.
 
 On wide screens the detail panel sits beside the wheel; on narrow screens it stacks below it.
-Changing the selection updates the panel immediately (no page navigation).
+Changing the selection updates the panel and diagrams immediately (no page navigation).
 
 ### 3.4 App shell
 
-- **Header:** wordmark ("Circle" + small "Circle of Fifths" subtitle), theme toggle, and (when
-  available) an "Install" button. On update, a non-blocking "New version available — Reload"
-  notice appears.
+- **Header:** wordmark ("Circle" + small "Circle of Fifths" subtitle) and (when available) an
+  "Install" button. On update, a non-blocking "New version available — Reload" notice appears.
 - **Footer:** omitted or minimal (version/build info is not required in v1).
 - **Install affordance:** on Chromium browsers, show a custom "Install" button only when the
   `beforeinstallprompt` event fires. On iOS Safari, the browser's own Share → Add to Home Screen
@@ -123,7 +134,7 @@ Changing the selection updates the panel immediately (no page navigation).
 | App state | **`@lit/context`** + a small typed store | No need for Redux/Zustand; one store, one context, reactive controllers. |
 | Routing | None in v1 (URL query param) | Single view. If more views arrive, add a minimal hash router (see §5.7). |
 | Styling | Native CSS: custom properties + `::part` | No CSS framework; design tokens give a consistent theme and keep the bundle tiny. |
-| Fonts | One self-hosted variable font (woff2) + system fallback | Offline-safe (no CDN), predictable rendering. Must include ♯ ♭ ♮ glyphs. |
+| Fonts | Self-hosted variable UI font + small Noto Music subset (woff2) with system fallback | Offline-safe (no CDN), predictable rendering. Includes treble clef, ♯ ♭ ♮ and note glyphs. |
 | Icons | Inline SVG (Lucide-style, hand-picked) | No icon dependency. |
 | Unit tests | **Vitest** (node env) | Fast; covers `domain/` and geometry. |
 | Component tests | **Vitest browser mode** + Playwright provider + `@open-wc/testing-helpers` | Real browser for Shadow DOM/SVG; replaces legacy `@web/test-runner`. |
@@ -155,7 +166,7 @@ at scaffold time in `package-lock.json` and kept current by Dependabot.
 2. **Unidirectional data flow.** UI dispatches intents → store updates → Lit re-renders the
    components that consume the store.
 3. **Offline is the default.** The whole app shell is precached; there are no runtime network calls.
-4. **Everything user-visible is keyboard-accessible and themeable via tokens.**
+4. **Everything user-visible is keyboard-accessible and styled via tokens.**
 5. **Small surface, tested hard.** Theory and geometry are 100% covered by unit tests.
 
 ### 5.2 Domain model — the line of fifths
@@ -218,10 +229,10 @@ circle/
 │  ├─ main.ts                      # entry: import styles, define/attach <app-shell>, register SW
 │  ├─ components/
 │  │  ├─ app-shell.ts              # layout, context provider, bootstraps store
-│  │  ├─ app-header.ts             # wordmark, theme toggle, install button
-│  │  ├─ theme-toggle.ts           # system / light / dark segmented control
+│  │  ├─ app-header.ts             # wordmark, install button
 │  │  ├─ cotf-wheel.ts             # SVG wheel, keyboard nav, selection events
-│  │  ├─ cotf-key-detail.ts        # detail panel for selected key
+│  │  ├─ cotf-key-detail.ts        # detail panel: signature, scale, chords and diagrams
+│  │  ├─ notation-svg.ts           # SVG rendering helpers for staff, guitar and piano
 │  │  ├─ app-update-prompt.ts      # "new version available" toast
 │  │  └─ app-install-button.ts     # beforeinstallprompt affordance
 │  ├─ state/
@@ -238,17 +249,17 @@ circle/
 │  │  └─ chords.ts                 # diatonic triads + roman numerals
 │  ├─ presentation/
 │  │  ├─ wheel-geometry.ts         # ring/wedge paths, label anchors (pure, tested)
+│  │  ├─ notation.ts               # staff, guitar and piano layout (pure, tested)
 │  │  └─ format.ts                 # chord/accidental display formatting
 │  ├─ styles/
-│  │  ├─ tokens.css                # design tokens: colour, type, spacing, motion, radii
-│  │  ├─ base.css                  # reset, typography, focus styles, reduced motion
-│  │  └─ theme.css                 # light/dark token overrides
+│  │  ├─ tokens.css                # dark design tokens: colour, type, spacing, motion, radii
+│  │  └─ base.css                  # reset, typography, focus styles, reduced motion
 │  ├─ pwa/
 │  │  └─ register-sw.ts            # virtual:pwa-register wiring → update prompt
 │  └─ assets/                      # source SVGs / icons
 ├─ tests/
 │  └─ e2e/                         # Playwright specs (app.spec.ts, pwa.spec.ts, a11y.spec.ts)
-├─ index.html                      # <html lang="en">, meta, no-FOUC theme bootstrap
+├─ index.html                      # <html lang="en">, dark color-scheme and theme-color meta
 ├─ vite.config.ts                  # base '/circle/', VitePWA config
 ├─ vitest.config.ts                # projects: unit (node) + component (browser)
 ├─ playwright.config.ts            # webServer: vite preview
@@ -266,11 +277,11 @@ Colocated unit tests live next to their source (`*.test.ts`), e.g. `src/domain/k
 
 | Component | Responsibility | Notes |
 |---|---|---|
-| `app-shell` | Top-level grid/flex layout, provides the store via context, sets `color-scheme`. | Light DOM container; children use Shadow DOM. |
-| `app-header` | Wordmark, `<theme-toggle>`, `<app-install-button>`. | Sticky on scroll. |
-| `theme-toggle` | Segmented control: System · Light · Dark, with `aria-pressed`/radio semantics. | Reflects OS changes while in "system" mode. |
+| `app-shell` | Top-level grid/flex layout, provides the store via context. | Light DOM container; children use Shadow DOM. |
+| `app-header` | Wordmark and `<app-install-button>`. | Sticky on scroll. |
 | `cotf-wheel` | Renders the SVG from `circle.ts` + `wheel-geometry.ts`; roving-tabindex keyboard navigation; writes selections straight to the store via `StoreController` (no custom DOM events). | Presentational + interaction only; no theory logic inside. |
-| `cotf-key-detail` | Renders the selected key's signature, scale and diatonic chords; hosts the enharmonic toggle, which also writes to the store via `StoreController`. | Uses ARIA live region so screen readers announce key changes. |
+| `cotf-key-detail` | Renders the selected key's key-signature staff, scale, diatonic chords and their staff/guitar/piano diagrams; hosts the enharmonic toggle, which also writes to the store via `StoreController`. | Uses ARIA live region so screen readers announce key changes; diagrams are labelled `role="img"` SVGs. |
+| `notation-svg` (helper) | Lit SVG fragments for staff lines, clef, accidentals, chord notation, guitar diagrams and piano keys, driven by pure layout from `presentation/notation.ts`. | Not a custom element. |
 | `app-update-prompt` | Bottom toast when a new service worker is waiting; "Reload" calls `updateSW(true)`. | Dismissible; re-offered on next launch. |
 | `app-install-button` | Appears only when `beforeinstallprompt` has fired; calls `prompt()`. | Hidden entirely on unsupported browsers. |
 
@@ -285,18 +296,19 @@ consuming the Lit context through `StoreController`; the service worker is regis
 ```ts
 interface AppState {
   selectedKey: KeyId;          // e.g. 'C' | 'G' | … | 'F#' | 'Gb' | …
-  theme: 'system' | 'light' | 'dark';
   updateReady: boolean;        // a new service worker is waiting
 }
 ```
 
-- `AppStore` is a tiny class with `getState()`, `selectKey(id)`, `setTheme(mode)`, `subscribe(fn) → unsubscribe`.
-  All mutation goes through intent methods; state objects are replaced immutably.
+- `AppStore` is a tiny class with `getState()`, `selectKey(id)`, `toggleEnharmonic()`,
+  `applyUpdate()`, `dismissUpdate()`, `subscribe(fn) → unsubscribe`. All mutation goes through
+  intent methods; state objects are replaced immutably.
 - `StoreController` (a Lit `ReactiveController`) subscribes on `hostConnected` and calls
   `host.requestUpdate()` on change; it is also the `@consume`/`@provide` bridge for `@lit/context`.
   Components therefore write plain Lit templates against state; no manual DOM syncing.
-- **Persistence:** `localStorage` key `circle:prefs:v1` storing `{ theme, selectedKey }`; reads are
-  validated and failures (private mode, quota) are swallowed. Schema is versioned for future migration.
+- **Persistence:** `localStorage` key `circle:prefs:v1` storing `{ selectedKey }`; reads are
+  validated, legacy fields such as the removed `theme` key are ignored, and failures (private mode,
+  quota) are swallowed. Schema is versioned for future migration.
 - **URL sync:** on boot, `?key=<id>` overrides stored state; changes use `history.replaceState`
   (no navigation entries). Unknown ids fall back to the stored/default key.
 - **Derived data** (key info, chords, geometry positions) is computed with pure functions and
@@ -320,39 +332,42 @@ interface AppState {
 - The whole wheel is one component; children are template-rendered `<path>`/`<text>` elements, not
   separate custom elements (no 24-component overhead for a static diagram).
 
-### 5.8 Styling and theming
+### 5.8 Styling and appearance
 
-- **Design tokens** are CSS custom properties defined on `:root` in `tokens.css`, overridden in
-  `theme.css` under `@media (prefers-color-scheme: dark)` and `:root[data-theme="light"|"dark"]`
-  (explicit choice always wins over system). Tokens include colour roles (`--bg`, `--surface`,
-  `--surface-raised`, `--text`, `--text-muted`, `--border`, `--accent`, `--accent-strong`,
-  `--sharp` warm amber, `--flat` cool blue/violet, `--focus`), typography (font families, a small
-  type scale), spacing (`--space-1…8`), radii (`--radius-sm/md/lg/pill`), shadows, and motion
-  durations/easings. Components never reference raw colour values.
-- **Look & feel:** dark-first neutral navy/ink background with a soft radial glow behind the wheel;
+- **Dark-only theme:** `color-scheme: dark` and one dark palette are declared directly on `:root`
+  in `tokens.css`; there is no `theme.css`, no `data-theme` attribute, no theme bootstrap script and
+  no theme selector. `<meta name="theme-color" content="#080c16">` and `<meta name="color-scheme"
+  content="dark">` are the single static declarations.
+- **Design tokens** are CSS custom properties defined on `:root` in `tokens.css`. Tokens include
+  colour roles (`--bg`, `--surface`, `--surface-raised`, `--text`, `--text-muted`, `--border`,
+  `--accent`, `--accent-strong`, `--cool`, `--cool-strong`, `--focus`, `--piano-white`,
+  `--piano-black` and related strokes), typography (font families, a small type scale), spacing,
+  radii (`--radius-sm/md/lg/pill`), shadows, and motion durations/easings. Components never
+  reference raw colour values.
+- **Look & feel:** neutral navy/ink background with a soft radial glow behind the wheel;
   translucent raised card for the detail panel (1 px hairline border, soft shadow, large radius);
-  one geometric sans variable font; generous whitespace; amber accent for the sharp side and a
-  cool tone for the flat side, with C as a neutral anchor. The exact palette is tuned during
-  design implementation, but the token structure above is the contract.
-- **No flash of wrong theme:** a tiny inline script in `index.html` reads the stored theme and sets
-  `data-theme` on `<html>` before first paint. `<meta name="theme-color">` has light and dark
-  variants via `media` attributes.
+  one variable sans UI font plus a Noto Music subset for the treble clef and accidentals; generous
+  whitespace; amber accent for the sharp side, guitar roots and chord roots and a cool tone for
+  the flat side and minor chords, with C as a neutral anchor.
 - **Responsive:** mobile-first; breakpoints at ~640 px (stacked: wheel above, detail below) and
-  ~1024 px (side-by-side, wheel roughly 55% width). Uses `dvh`/`safe-area-inset` where relevant.
-  Touch targets ≥ 44 px; no horizontal scroll from 320 px upward.
-- **Motion:** CSS transitions only (selection highlight, theme cross-fade); all animation wrapped
+  ~980 px (side-by-side, wheel roughly 55% width). Uses `dvh`/`safe-area-inset` where relevant.
+  Chord visualisations use three columns on wide cards and a two-column grid with the piano
+  spanning both columns at narrow widths. Touch targets ≥ 44 px; no horizontal scroll from 320 px
+  upward.
+- **Motion:** CSS transitions only (selection highlight, hover/focus states); all animation wrapped
   in `prefers-reduced-motion: no-preference`.
 
 ### 5.9 Accessibility
 
-- WCAG 2.2 AA contrast for text and interactive states in both themes.
+- WCAG 2.2 AA contrast for text and interactive states in the dark theme.
 - Full keyboard operation of the wheel (arrows, Home/End, Enter/Space) and all controls.
 - Visible focus ring token on every focusable element; focus never trapped.
-- Screen-reader labels for segments, the detail panel as a polite live region, and semantic
-  landmarks (`header`, `main`).
+- Screen-reader labels for segments, the detail panel as a polite live region, semantic landmarks
+  (`header`, `main`), and descriptive `role="img"` labels for the key-signature staff and every
+  chord staff, guitar and piano diagram.
 - `prefers-reduced-motion` respected; text zoom to 200% does not clip content.
-- Automated checks: axe-core run inside the Playwright suite on both themes; manual keyboard pass
-  in the milestone checklist.
+- Automated checks: axe-core run inside the Playwright suite over the wheel, staff notation,
+  guitar and piano diagrams; manual keyboard pass in the milestone checklist.
 
 ---
 
@@ -364,14 +379,15 @@ Generated by `vite-plugin-pwa` from `vite.config.ts`:
 
 - `name`: "Circle — Circle of Fifths", `short_name`: "Circle", `description`, `lang: "en"`.
 - `display: "standalone"`, `orientation: "any"`, `theme_color` / `background_color` matching the
-  dark theme's background (updated if the palette changes).
+  dark background (`#080c16`, updated if the palette changes).
 - `start_url` and `scope` resolve to the deployment base `/circle/`.
 - Icons: `icon-192.png`, `icon-512.png` (`purpose: "any"`), `icon-maskable-512.png`
   (`purpose: "maskable"` with the glyph inside the 80% safe zone), plus `apple-touch-icon.png`
   (180×180) and `favicon.svg`. Source art is one SVG in `src/assets/`; generated via
   `@vite-pwa/assets-generator`.
 - `index.html`: `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`,
-  `<link rel="manifest">`, `<link rel="apple-touch-icon">`, `theme-color` light/dark.
+  `<link rel="manifest">`, `<link rel="apple-touch-icon">`, single dark `theme-color` and
+  `color-scheme` meta tags.
 
 ### 6.2 Service worker and caching
 
@@ -401,7 +417,7 @@ Generated by `vite-plugin-pwa` from `vite.config.ts`:
 | Scenario | Behaviour |
 |---|---|
 | First visit online | App shell + fonts + icons precached during install. |
-| Any later visit / installed launch, offline | Full functionality: wheel, detail panel, theme toggle, stored preferences, URL `?key=` selection. |
+| Any later visit / installed launch, offline | Full functionality: wheel, detail panel with staff/guitar/piano diagrams, stored preferences, URL `?key=` selection. |
 | Installed app after an update was fetched while offline | Not possible; updates require network. Prompt appears once online. |
 | Runtime data | None. No API calls, no third-party requests, no analytics. |
 
@@ -417,8 +433,8 @@ Generated by `vite-plugin-pwa` from `vite.config.ts`:
 
 | Level | Tool | Scope | Runs |
 |---|---|---|---|
-| Unit | Vitest (node) | `src/domain/**`, `src/presentation/**`, `src/state/persistence.ts` logic | `npm test` locally; CI |
-| Component | Vitest browser mode + Playwright + `@open-wc/testing-helpers` | `cotf-wheel` (rendering, events, keyboard), `cotf-key-detail`, `theme-toggle`, `app-shell` | locally; CI |
+| Unit | Vitest (node) | `src/domain/**`, `src/presentation/**` (including staff/guitar/piano layout), `src/state/persistence.ts` logic | `npm test` locally; CI |
+| Component | Vitest browser mode + Playwright + `@open-wc/testing-helpers` | `cotf-wheel` (rendering, events, keyboard), `cotf-key-detail` (signature and chord diagrams), `app-shell` | locally; CI |
 | E2E / PWA | Playwright (`tests/e2e/`) against `vite preview` at `/circle/` | see below | CI |
 
 Unit coverage for `src/domain/` and `src/presentation/` is enforced at **100 %** (these are small,
@@ -429,20 +445,32 @@ pure modules); component coverage is best-effort.
 diatonic triads' quality and spelling; enharmonic slot 6 in both spellings; key-id ⇄ tonic parsing
 and invalid ids.
 
+**Presentation test cases (minimum):** key-signature accidental placement; chord staff noteheads,
+stems, accidentals and ledger lines; a valid root-position guitar triad shape for every diatonic
+chord (chord tones, bass root, markers, base fret); piano key geometry and active/root highlights.
+
 **E2E cases (minimum):**
-1. Cold load at `/circle/` renders the wheel with 12 majors and 12 minors; C is selected by default.
-2. Clicking a segment updates the detail panel and URL, and the panel content matches expected
-   theory (e.g. D major → `F♯ C♯`, `D E F♯ G A B C♯`).
+1. Cold load at `/circle/` renders the wheel with 12 majors and 12 minors; C is selected by default;
+   the detail panel shows the key-signature staff and three diagrams (staff, guitar, piano) on every
+   chord card.
+2. Clicking a segment updates the detail panel, diagrams and URL, and the panel content matches
+   expected theory (e.g. D major → `F♯ C♯`, `D E F♯ G A B C♯`, D/F♯/A diagrams).
 3. Keyboard-only: Tab to the wheel, arrows move focus, Enter selects, detail updates.
-4. Enharmonic toggle switches F♯ ↔ G♭ everywhere (segment label, panel, URL).
-5. Theme toggle changes `data-theme`, persists across reload, and "System" follows
-   `prefers-color-scheme` emulation.
+4. Enharmonic toggle switches F♯ ↔ G♭ everywhere (segment label, panel, notation, chord diagrams,
+   URL).
+5. The app is dark-only: no `data-theme`, no theme selector, dark `color-scheme` and single
+   `theme-color`, even when the OS prefers light; legacy stored `{ selectedKey, theme }` data is
+   ignored safely.
 6. Deep link `?key=A` selects A; an invalid `?key=H` falls back safely.
 7. **Offline:** load, wait for SW control + precache, go offline, reload → app renders and is
-   fully interactive; a second offline reload still works.
+   fully interactive (including notation, guitar and piano diagrams); a second offline reload
+   still works.
 8. **Manifest/PWA:** manifest link resolves under `/circle/`, fields and icon URLs are valid and
    return 200; SW scope is `/circle/`.
-9. **Axe:** no serious/critical violations in light and dark themes.
+9. **Axe:** no serious/critical violations across the wheel, staff notation, guitar and piano
+   diagrams for sharp and flat keys.
+10. **Layout:** no horizontal scrolling at 320 px and chord diagrams remain visible without
+    clipping.
 
 Optional (non-blocking) Lighthouse CI budget on the built app: Performance ≥ 95, Accessibility 100,
 Best Practices ≥ 95; initial JS ≤ 40 KB gzip; total precache ≤ 500 KB.
@@ -599,8 +627,8 @@ export default defineConfig({
         lang: 'en',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#0b0f1a',
-        background_color: '#0b0f1a',
+        theme_color: '#080c16',
+        background_color: '#080c16',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -662,11 +690,13 @@ by Lit 3), `types: ["vite/client", "vite-plugin-pwa/client"]`, `noEmit: true`.
 
 - [ ] `npm run lint`, `typecheck`, `test`, `build`, `test:e2e` all pass locally and in CI.
 - [ ] 100 % unit coverage on `src/domain/**` and `src/presentation/**`.
-- [ ] Wheel, detail panel, enharmonic toggle, theme toggle, keyboard flow and deep links work as in §3.
+- [ ] Wheel, detail panel (key-signature staff and chord staff/guitar/piano diagrams), enharmonic
+      toggle, keyboard flow and deep links work as in §3.
 - [ ] Works offline after first load (verified by the Playwright offline tests) and is installable
       on Chromium desktop/Android and iOS Safari (manual smoke: Lighthouse installable check).
 - [ ] Update prompt appears and reloads into the new version when a second build is deployed.
-- [ ] Axe: no serious/critical violations; both themes meet AA contrast; manual keyboard pass done.
+- [ ] Axe: no serious/critical violations; dark-only theme meets AA contrast; manual keyboard pass
+      done.
 - [ ] No layout shift on load (font preloaded/`font-display` handled), no horizontal scroll at 320 px.
 - [ ] Initial JS ≤ 40 KB gzip; precache ≤ 500 KB; Lighthouse Performance ≥ 95.
 - [ ] Merging to `master` deploys automatically to https://alisabzevari.github.io/circle/.
@@ -680,8 +710,8 @@ by Lit 3), `types: ["vite/client", "vite-plugin-pwa/client"]`, `noEmit: true`.
 |---|---|---|
 | M0 | **Scaffold & pipeline** | Vite + Lit + TS project builds; PWA plugin emits manifest/SW; placeholder shell deploys to Pages via Actions on merge to `master`. |
 | M1 | **Domain & theory tests** | `domain/` fully implemented and 100 % tested: keys, signatures, scales, relative minors, diatonic chords, enharmonic spelling. |
-| M2 | **Wheel UI** | SVG wheel renders with 12 + 12 labels, theme tokens applied, responsive at 320 px–desktop, selection + keyboard + enharmonic toggle working, component tests green. |
-| M3 | **Detail panel & state** | Store/context wiring, detail panel content complete, URL `?key=` sync and persistence, theme toggle with no-FOUC bootstrap. |
+| M2 | **Wheel UI** | SVG wheel renders with 12 + 12 labels, dark tokens applied, responsive at 320 px–desktop, selection + keyboard + enharmonic toggle working, component tests green. |
+| M3 | **Detail panel & state** | Store/context wiring, detail panel complete with key-signature staff, scale and chord staff/guitar/piano diagrams, URL `?key=` sync and persistence (dark-only, no theme selector). |
 | M4 | **PWA polish** | Icons generated, SW precache + update prompt working in preview, offline E2E green, install button, Lighthouse pass, a11y pass. |
 | M5 | **v1 release** | README, all §10 checks ticked, deployed build verified on the live URL (offline + installable). |
 
@@ -693,7 +723,8 @@ by Lit 3), `types: ["vite/client", "vite-plugin-pwa/client"]`, `noEmit: true`.
    wordmark, icon).
 2. **Enharmonic default:** F♯ major / D♯ minor is the default at slot 6, with an in-place toggle to
    G♭ major / E♭ minor.
-3. **Visual direction:** dark-first ink/navy with amber (sharp) vs cool blue (flat) accents;
-   self-hosted Inter for UI text plus a Noto Music subset for accidentals.
-4. **Detail panel depth for v1:** key signature, relative minor, all seven scale notes and all seven
-   diatonic chords.
+3. **Visual direction:** dark-only ink/navy with amber (sharp) vs cool blue (flat) accents;
+   self-hosted Inter for UI text plus a Noto Music subset for the treble clef and accidentals.
+4. **Detail panel depth for v1:** key signature as staff notation and list, relative minor, all
+   seven scale notes, and all seven diatonic chords with roman numerals, spelled notes, staff
+   notation, guitar chord diagram and piano keyboard.

@@ -32,41 +32,28 @@ describe('parsePreferences', () => {
     expect(parsePreferences('{}')).toEqual(DEFAULT_PREFERENCES);
   });
 
-  it('keeps valid values', () => {
-    expect(parsePreferences('{"selectedKey":"D","theme":"dark"}')).toEqual({
-      selectedKey: 'D',
-      theme: 'dark',
-    });
+  it('keeps valid values and ignores legacy fields', () => {
+    expect(parsePreferences('{"selectedKey":"D"}')).toEqual({ selectedKey: 'D' });
     expect(parsePreferences('{"selectedKey":"Gb","theme":"light"}')).toEqual({
       selectedKey: 'Gb',
-      theme: 'light',
     });
-    expect(parsePreferences('{"theme":"system"}')).toEqual(DEFAULT_PREFERENCES);
+    expect(parsePreferences('{"selectedKey":"F#","extra":true}')).toEqual({ selectedKey: 'F#' });
+    expect(parsePreferences('{"theme":"dark"}')).toEqual(DEFAULT_PREFERENCES);
   });
 
-  it('falls back per field and ignores unknown keys', () => {
-    expect(parsePreferences('{"selectedKey":"H","theme":"neon"}')).toEqual(DEFAULT_PREFERENCES);
-    expect(parsePreferences('{"selectedKey":"A","theme":"neon","extra":true}')).toEqual({
-      selectedKey: 'A',
-      theme: 'system',
-    });
-    expect(parsePreferences('{"selectedKey":12,"theme":"light"}')).toEqual({
-      selectedKey: 'C',
-      theme: 'light',
-    });
-    expect(parsePreferences('{"selectedKey":"F#","theme":null}')).toEqual({
-      selectedKey: 'F#',
-      theme: 'system',
-    });
+  it('falls back when the key is invalid or not a string', () => {
+    expect(parsePreferences('{"selectedKey":"H"}')).toEqual(DEFAULT_PREFERENCES);
+    expect(parsePreferences('{"selectedKey":12}')).toEqual(DEFAULT_PREFERENCES);
+    expect(parsePreferences('{"selectedKey":null}')).toEqual(DEFAULT_PREFERENCES);
   });
 });
 
 describe('loadPreferences / savePreferences', () => {
   it('round-trips preferences through a storage', () => {
     const storage = memoryStorage();
-    savePreferences({ selectedKey: 'Eb', theme: 'light' }, storage);
-    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe('{"selectedKey":"Eb","theme":"light"}');
-    expect(loadPreferences(storage)).toEqual({ selectedKey: 'Eb', theme: 'light' });
+    savePreferences({ selectedKey: 'Eb' }, storage);
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe('{"selectedKey":"Eb"}');
+    expect(loadPreferences(storage)).toEqual({ selectedKey: 'Eb' });
   });
 
   it('returns defaults when there is no storage or it is empty', () => {
@@ -85,8 +72,8 @@ describe('loadPreferences / savePreferences', () => {
       },
     };
     expect(loadPreferences(failing)).toEqual(DEFAULT_PREFERENCES);
-    expect(() => savePreferences({ selectedKey: 'D', theme: 'dark' }, failing)).not.toThrow();
-    expect(() => savePreferences({ selectedKey: 'D', theme: 'dark' }, null)).not.toThrow();
-    expect(() => savePreferences({ selectedKey: 'D', theme: 'dark' })).not.toThrow();
+    expect(() => savePreferences({ selectedKey: 'D' }, failing)).not.toThrow();
+    expect(() => savePreferences({ selectedKey: 'D' }, null)).not.toThrow();
+    expect(() => savePreferences({ selectedKey: 'D' })).not.toThrow();
   });
 });

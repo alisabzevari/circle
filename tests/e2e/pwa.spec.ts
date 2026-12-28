@@ -126,11 +126,16 @@ test.describe('PWA', () => {
       await expectKey(page, 'A major', 'F♯ minor');
       await expect(page).toHaveURL(/\/circle\/\?key=A$/);
 
-      // Theme switching and the enharmonic toggle also work offline.
-      await page.getByRole('button', { name: 'Light theme' }).click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+      // Notation, guitar and piano diagrams are available offline too.
+      await expect(detail(page).chordStaffs).toHaveCount(7);
+      await expect(detail(page).guitarDiagrams).toHaveCount(7);
+      await expect(detail(page).pianoKeyboards).toHaveCount(7);
+      await expect(detail(page).signatureAccidentals).toHaveCount(3);
+
+      // The enharmonic toggle also works offline.
       await page.goto('/circle/?key=Gb');
       await expectKey(page, 'G♭ major', 'E♭ minor');
+      await expect(detail(page).signatureAccidentals).toHaveCount(6);
     } finally {
       await context.setOffline(false);
     }

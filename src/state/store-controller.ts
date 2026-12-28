@@ -3,7 +3,7 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import type { KeyId } from '../domain/types';
 import type { AppStore } from './app-store';
 import { appStateContext } from './context';
-import type { AppState, ThemeMode } from './types';
+import type { AppState } from './types';
 
 /**
  * Bridges the context-provided `AppStore` into a Lit component: subscribes to store
@@ -48,10 +48,6 @@ export class StoreController implements ReactiveController {
 
   toggleEnharmonic(): void {
     this.requireStore().toggleEnharmonic();
-  }
-
-  setTheme(theme: ThemeMode): void {
-    this.requireStore().setTheme(theme);
   }
 
   applyUpdate(): void {

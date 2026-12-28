@@ -1,21 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { KeyId } from '../domain/types';
 import { AppStore, loadInitialState } from './app-store';
-import type { AppState, Preferences, ThemeMode } from './types';
+import type { AppState, Preferences } from './types';
 
-const INITIAL: AppState = { selectedKey: 'C', theme: 'system', updateReady: false };
+const INITIAL: AppState = { selectedKey: 'C', updateReady: false };
 
 function setup(initial: AppState = INITIAL) {
   const persist = vi.fn<(prefs: Preferences) => void>();
   const writeKey = vi.fn<(key: KeyId) => void>();
-  const applyTheme = vi.fn<(theme: ThemeMode) => void>();
-  const store = new AppStore(initial, { persist, writeKey, applyTheme });
-  return { store, persist, writeKey, applyTheme };
+  const store = new AppStore(initial, { persist, writeKey });
+  return { store, persist, writeKey };
 }
 
 describe('AppStore', () => {
   it('exposes the initial state and does not alias the object passed in', () => {
-    const initial: AppState = { selectedKey: 'D', theme: 'dark', updateReady: false };
+    const initial: AppState = { selectedKey: 'D', updateReady: false };
     const { store } = setup(initial);
     expect(store.getState()).toEqual(initial);
     expect(store.getState()).not.toBe(initial);
@@ -35,19 +34,18 @@ describe('AppStore', () => {
   });
 
   it('selects a key: replaces state, persists, mirrors the URL and emits', () => {
-    const { store, persist, writeKey, applyTheme } = setup();
+    const { store, persist, writeKey } = setup();
     const before = store.getState();
     const listener = vi.fn();
     store.subscribe(listener);
 
     store.selectKey('D');
 
-    expect(store.getState()).toEqual({ selectedKey: 'D', theme: 'system', updateReady: false });
+    expect(store.getState()).toEqual({ selectedKey: 'D', updateReady: false });
     expect(store.getState()).not.toBe(before);
     expect(before.selectedKey).toBe('C');
-    expect(persist).toHaveBeenCalledWith({ selectedKey: 'D', theme: 'system' });
+    expect(persist).toHaveBeenCalledWith({ selectedKey: 'D' });
     expect(writeKey).toHaveBeenCalledWith('D');
-    expect(applyTheme).not.toHaveBeenCalled();
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
@@ -75,32 +73,10 @@ describe('AppStore', () => {
     store.toggleEnharmonic();
     expect(store.getState().selectedKey).toBe('Gb');
     expect(writeKey).toHaveBeenLastCalledWith('Gb');
-    expect(persist).toHaveBeenLastCalledWith({ selectedKey: 'Gb', theme: 'system' });
+    expect(persist).toHaveBeenLastCalledWith({ selectedKey: 'Gb' });
 
     store.toggleEnharmonic();
     expect(store.getState().selectedKey).toBe('F#');
-  });
-
-  it('changes theme: applies it, persists and emits', () => {
-    const { store, persist, writeKey, applyTheme } = setup();
-    const listener = vi.fn();
-    store.subscribe(listener);
-
-    store.setTheme('dark');
-
-    expect(store.getState()).toEqual({ selectedKey: 'C', theme: 'dark', updateReady: false });
-    expect(applyTheme).toHaveBeenCalledWith('dark');
-    expect(persist).toHaveBeenCalledWith({ selectedKey: 'C', theme: 'dark' });
-    expect(writeKey).not.toHaveBeenCalled();
-    expect(listener).toHaveBeenCalledTimes(1);
-
-    store.setTheme('dark');
-    expect(listener).toHaveBeenCalledTimes(1);
-    expect(persist).toHaveBeenCalledTimes(1);
-
-    store.setTheme('system');
-    expect(applyTheme).toHaveBeenLastCalledWith('system');
-    expect(store.getState().theme).toBe('system');
   });
 
   it('tracks update readiness without persisting it', () => {
@@ -140,19 +116,17 @@ describe('AppStore', () => {
     const store = new AppStore(INITIAL);
     expect(() => {
       store.selectKey('E');
-      store.setTheme('light');
     }).not.toThrow();
-    expect(store.getState()).toEqual({ selectedKey: 'E', theme: 'light', updateReady: false });
+    expect(store.getState()).toEqual({ selectedKey: 'E', updateReady: false });
   });
 });
 
 describe('loadInitialState', () => {
-  const prefs: Preferences = { selectedKey: 'Eb', theme: 'dark' };
+  const prefs: Preferences = { selectedKey: 'Eb' };
 
   it('prefers a valid key from the URL over stored preferences', () => {
     expect(loadInitialState('?key=A', prefs)).toEqual({
       selectedKey: 'A',
-      theme: 'dark',
       updateReady: false,
     });
   });
@@ -160,10 +134,9 @@ describe('loadInitialState', () => {
   it('falls back to stored preferences and then to defaults', () => {
     expect(loadInitialState('', prefs)).toEqual({
       selectedKey: 'Eb',
-      theme: 'dark',
       updateReady: false,
     });
     expect(loadInitialState('?key=H', prefs).selectedKey).toBe('Eb');
-    expect(loadInitialState()).toEqual({ selectedKey: 'C', theme: 'system', updateReady: false });
+    expect(loadInitialState()).toEqual({ selectedKey: 'C', updateReady: false });
   });
 });

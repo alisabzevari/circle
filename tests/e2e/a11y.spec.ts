@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './helpers';
+import { detail, expectKey, openApp } from './helpers';
 
 async function seriousViolations(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -20,30 +20,31 @@ async function seriousViolations(page: Page) {
 }
 
 test.describe('accessibility', () => {
-  test('has no serious or critical axe violations in light and dark themes', async ({ page }) => {
+  test('has no serious or critical axe violations for the wheel, notation, guitar and piano diagrams', async ({
+    page,
+  }) => {
     test.slow();
-    // Evaluate steady-state colours rather than a mid-transition frame after switching themes.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await openApp(page);
 
     expect(await seriousViolations(page)).toEqual([]);
 
-    await page.getByRole('button', { name: 'Dark theme' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // Sharps, staff notation, guitar and piano diagrams in a five-sharp key.
+    await page.getByRole('button', { name: /^B major, 5 sharps/ }).click();
+    await expectKey(page, 'B major', 'G♯ minor');
+    await expect(detail(page).signatureAccidentals).toHaveCount(5);
+    await expect(detail(page).guitarDiagrams).toHaveCount(7);
     expect(await seriousViolations(page)).toEqual([]);
 
-    // Check the enharmonic selection too, including the flat-coloured hub and minor ring.
+    // Check the enharmonic spelling too, including the flat-coloured hub, six flats and C♭ major.
     await page.getByRole('button', { name: /^F♯ major, 6 sharps/ }).click();
     await page
       .getByRole('group', { name: 'Enharmonic spelling' })
       .getByRole('button', { name: 'G♭ major' })
       .click();
     await expect(page.locator('cotf-key-detail .title')).toHaveText('G♭ major');
+    await expect(detail(page).signatureAccidentals).toHaveCount(6);
 
-    expect(await seriousViolations(page)).toEqual([]);
-
-    await page.getByRole('button', { name: 'Light theme' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     expect(await seriousViolations(page)).toEqual([]);
   });
 });
