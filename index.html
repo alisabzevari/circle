@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Circle — Circle of Fifths</title>
+    <meta
+      name="description"
+      content="An offline-first, interactive circle of fifths for learning music theory."
+    />
+    <meta name="theme-color" content="#080c16" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f1e9" media="(prefers-color-scheme: light)" />
+    <meta name="apple-mobile-web-app-title" content="Circle" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <script>
+      // Apply the stored theme before first paint to avoid a flash of the wrong theme.
+      (function () {
+        try {
+          var raw = localStorage.getItem('circle:prefs:v1');
+          var prefs = raw ? JSON.parse(raw) : null;
+          if (prefs && (prefs.theme === 'light' || prefs.theme === 'dark')) {
+            document.documentElement.dataset.theme = prefs.theme;
+          }
+        } catch (error) {
+          /* ignore unreadable storage */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
