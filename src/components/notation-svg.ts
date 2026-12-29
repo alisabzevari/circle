@@ -1,6 +1,6 @@
 import { svg, type TemplateResult } from 'lit';
 import { accidentalSymbol } from '../domain/pitch';
-import type { Chord, KeySignature } from '../domain/types';
+import type { Chord, KeyInfo, KeySignature } from '../domain/types';
 import {
   ACCIDENTAL_FONT_SIZE,
   CLEF_FONT_SIZE,
@@ -13,6 +13,7 @@ import {
   guitarDiagramLayout,
   keySignatureStaffMarks,
   pianoKeyboardLayout,
+  scalePianoKeyboardLayout,
 } from '../presentation/notation';
 
 /** SVG fragments for a five-line staff. Render inside an `<svg viewBox="0 0 108 64">`. */
@@ -119,5 +120,36 @@ export function pianoKeyboardSvg(chord: Chord): TemplateResult {
           rx=${key.black ? 1.8 : 2.4}
         ></rect>`,
     )}
+  `;
+}
+
+export function scalePianoKeyboardSvg(key: KeyInfo): TemplateResult {
+  const layout = scalePianoKeyboardLayout(key);
+  const renderMarkers = (
+    markers: typeof layout.rightHand,
+    hand: 'right-hand' | 'left-hand',
+  ): TemplateResult => svg`
+    ${markers.map(
+      (marker) =>
+        svg`<g class="scale-finger-marker ${hand}">
+          <circle class="scale-finger-badge" cx=${marker.x} cy=${marker.y} r="6.8"></circle>
+          <text class="scale-finger-number" x=${marker.x} y=${marker.y} dy="0.35em">${marker.finger}</text>
+        </g>`,
+    )}
+  `;
+  return svg`
+    ${layout.keys.map(
+      (pianoKey) =>
+        svg`<rect
+          class="piano-key ${pianoKey.black ? 'black' : 'white'} ${pianoKey.active ? 'active' : ''} ${pianoKey.root ? 'root' : ''}"
+          x=${pianoKey.x}
+          y=${pianoKey.y}
+          width=${pianoKey.width}
+          height=${pianoKey.height}
+          rx=${pianoKey.black ? 1.8 : 2.4}
+        ></rect>`,
+    )}
+    ${renderMarkers(layout.rightHand, 'right-hand')}
+    ${renderMarkers(layout.leftHand, 'left-hand')}
   `;
 }

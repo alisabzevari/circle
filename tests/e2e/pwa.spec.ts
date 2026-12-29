@@ -126,10 +126,15 @@ test.describe('PWA', () => {
       await expectKey(page, 'A major', 'F♯ minor');
       await expect(page).toHaveURL(/\/circle\/\?key=A$/);
 
-      // Notation, guitar and piano diagrams are available offline too.
+      // Scale fingering and chord diagrams are available offline too.
+      await expect(detail(page).scalePiano).toBeVisible();
+      await expect(detail(page).scalePianoActiveKeys).toHaveCount(8);
+      await detail(page).chordsTab.click();
+      await expect(detail(page).chordsPanel).toBeVisible();
       await expect(detail(page).chordStaffs).toHaveCount(7);
       await expect(detail(page).guitarDiagrams).toHaveCount(7);
       await expect(detail(page).pianoKeyboards).toHaveCount(7);
+      await detail(page).scaleTab.click();
       await expect(detail(page).signatureAccidentals).toHaveCount(3);
 
       // The enharmonic and major/minor toggles also work offline.

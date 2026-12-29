@@ -55,17 +55,37 @@ test.describe('circle of fifths', () => {
     await expect(wheel.locator('.hub-relative')).toHaveText('rel. A minor');
 
     await expectKey(page, 'C major', 'A minor');
-    await expect(detail(page).signature).toHaveText('No sharps or flats');
-    await expect(detail(page).signatureStaff).toBeVisible();
-    await expect(detail(page).signatureAccidentals).toHaveCount(0);
-    await expect(detail(page).signatureStaff.locator('.staff-clef')).toHaveText('𝄞');
-    await expect(detail(page).scale).toHaveText(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
-    await expect(detail(page).chords).toHaveCount(7);
-    await expect(detail(page).chordStaffs).toHaveCount(7);
-    await expect(detail(page).guitarDiagrams).toHaveCount(7);
-    await expect(detail(page).pianoKeyboards).toHaveCount(7);
+    const panel = detail(page);
+    await expect(panel.tabs).toHaveText(['Scale', 'Chords']);
+    await expect(panel.scaleTab).toHaveAttribute('aria-selected', 'true');
+    await expect(panel.chordsTab).toHaveAttribute('aria-selected', 'false');
+    await expect(panel.scalePanel).toBeVisible();
+    await expect(panel.chordsPanel).toBeHidden();
+    await expect(panel.signature).toHaveText('No sharps or flats');
+    await expect(panel.signatureStaff).toBeVisible();
+    await expect(panel.signatureAccidentals).toHaveCount(0);
+    await expect(panel.signatureStaff.locator('.staff-clef')).toHaveText('𝄞');
+    await expect(panel.scale).toHaveText(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+    await expect(panel.intervals).toHaveText(['W', 'W', 'H', 'W', 'W', 'W', 'H']);
+    await expect(panel.degreeNames).toHaveText(
+      'Tonic · Supertonic · Mediant · Subdominant · Dominant · Submediant · Leading tone',
+    );
+    await expect(panel.scalePiano).toBeVisible();
+    await expect(panel.scalePianoActiveKeys).toHaveCount(8);
+    await expect(panel.rightHandFingers).toHaveText(['1', '2', '3', '1', '2', '3', '4', '5']);
+    await expect(panel.leftHandFingers).toHaveText(['5', '4', '3', '2', '1', '3', '2', '1']);
+
+    await panel.chordsTab.click();
+    await expect(panel.scaleTab).toHaveAttribute('aria-selected', 'false');
+    await expect(panel.chordsTab).toHaveAttribute('aria-selected', 'true');
+    await expect(panel.scalePanel).toBeHidden();
+    await expect(panel.chordsPanel).toBeVisible();
+    await expect(panel.chords).toHaveCount(7);
+    await expect(panel.chordStaffs).toHaveCount(7);
+    await expect(panel.guitarDiagrams).toHaveCount(7);
+    await expect(panel.pianoKeyboards).toHaveCount(7);
     // Every chord card shows notation, guitar diagram and piano keys.
-    const tonic = detail(page).chords.nth(0);
+    const tonic = panel.chords.nth(0);
     await expect(tonic.locator('.staff-notehead')).toHaveCount(3);
     await expect(tonic.locator('.guitar-dot')).toHaveCount(3);
     await expect(tonic.locator('.guitar-open')).toHaveCount(2);
@@ -91,6 +111,9 @@ test.describe('circle of fifths', () => {
     await expect(detail(page).signatureAccidentals).toHaveCount(2);
     await expect(detail(page).signatureAccidentals).toHaveText(['♯', '♯']);
     await expect(detail(page).scale).toHaveText(['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯']);
+    await expect(detail(page).intervals).toHaveText(['W', 'W', 'H', 'W', 'W', 'W', 'H']);
+    await detail(page).chordsTab.click();
+    await expect(detail(page).chordsPanel).toBeVisible();
     await expect(detail(page).chords).toHaveText([
       /I\s*D major\s*D F♯ A/,
       /ii\s*E minor\s*E G B/,
@@ -190,9 +213,16 @@ test.describe('circle of fifths', () => {
 
     await expect(detail(page).signature).toHaveText('No sharps or flats');
     await expect(detail(page).scale).toHaveText(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+    await expect(detail(page).degreeNames).toHaveText(
+      'Tonic · Supertonic · Mediant · Subdominant · Dominant · Submediant · Subtonic',
+    );
+    await detail(page).chordsTab.click();
+    await expect(detail(page).chordsPanel).toBeVisible();
     await expect(detail(page).chords).toHaveCount(7);
     await expect(detail(page).chords.nth(0)).toHaveText(/i\s*A minor\s*A C E/);
     await expect(detail(page).chords.nth(1)).toHaveText(/ii°\s*B diminished\s*B D F/);
+    await detail(page).scaleTab.click();
+    await expect(detail(page).scalePanel).toBeVisible();
 
     // Selecting a wheel segment in minor mode selects its relative minor key.
     await wheel.getByRole('button', { name: /^Bm \(B minor\), 2 sharps/ }).click();
@@ -434,7 +464,13 @@ test.describe('deep links and layout', () => {
     const hitBox = await page.locator('cotf-wheel g[data-key="C"]').boundingBox();
     expect(hitBox?.width ?? 0).toBeGreaterThanOrEqual(44);
 
+    // The scale keyboard and fingering rows fit the narrow card too.
+    await expect(detail(page).scalePiano).toBeVisible();
+    expect((await detail(page).scalePiano.boundingBox())?.width ?? 0).toBeGreaterThan(200);
+
     // All three chord diagrams fit the narrow card without clipping or overflow.
+    await detail(page).chordsTab.click();
+    await expect(detail(page).chordsPanel).toBeVisible();
     await expect(detail(page).chordStaffs).toHaveCount(7);
     await expect(detail(page).guitarDiagrams).toHaveCount(7);
     await expect(detail(page).pianoKeyboards).toHaveCount(7);

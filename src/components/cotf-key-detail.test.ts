@@ -331,4 +331,278 @@ describe('cotf-key-detail', () => {
       '23.75',
     ]);
   });
+
+  it('separates the scale and chords into accessible tabs and keeps the active tab', async () => {
+    const detail = await mountDetail();
+    const tablist = detail.renderRoot.querySelector('[role="tablist"]')!;
+    expect(tablist.getAttribute('aria-label')).toBe('Key details');
+
+    const tabs = (): HTMLButtonElement[] => [
+      ...detail.renderRoot.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ];
+    const scalePanel = detail.renderRoot.querySelector<HTMLElement>('#panel-scale')!;
+    const chordsPanel = detail.renderRoot.querySelector<HTMLElement>('#panel-chords')!;
+
+    expect(tabs().map((tab) => normalize(tab.textContent))).toEqual(['Scale', 'Chords']);
+    expect(tabs()[0]!.id).toBe('tab-scale');
+    expect(tabs()[0]!.getAttribute('aria-controls')).toBe('panel-scale');
+    expect(tabs()[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(tabs()[0]!.tabIndex).toBe(0);
+    expect(tabs()[1]!.getAttribute('aria-selected')).toBe('false');
+    expect(tabs()[1]!.tabIndex).toBe(-1);
+    expect(scalePanel.getAttribute('role')).toBe('tabpanel');
+    expect(scalePanel.getAttribute('aria-labelledby')).toBe('tab-scale');
+    expect(scalePanel.tabIndex).toBe(0);
+    expect(scalePanel.hidden).toBe(false);
+    expect(chordsPanel.hidden).toBe(true);
+    expect(chordsPanel.getAttribute('aria-labelledby')).toBe('tab-chords');
+
+    tabs()[1]!.click();
+    await settle(detail);
+    expect(tabs()[0]!.getAttribute('aria-selected')).toBe('false');
+    expect(tabs()[0]!.tabIndex).toBe(-1);
+    expect(tabs()[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(tabs()[1]!.tabIndex).toBe(0);
+    expect(scalePanel.hidden).toBe(true);
+    expect(chordsPanel.hidden).toBe(false);
+
+    // Changing key or mode keeps the user on the chords tab.
+    mounted!.store.setMode('minor');
+    await settle(detail);
+    expect(chordsPanel.hidden).toBe(false);
+    expect(texts(detail, '.roman')[0]).toBe('i');
+
+    // Clicking the active tab again is a no-op.
+    const notify = vi.fn();
+    mounted!.store.subscribe(notify);
+    tabs()[1]!.click();
+    await settle(detail);
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it('supports arrow, Home and End keyboard navigation between tabs', async () => {
+    const detail = await mountDetail();
+    const tabs = (): HTMLButtonElement[] => [
+      ...detail.renderRoot.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ];
+
+    tabs()[0]!.focus();
+    tabs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await settle(detail);
+    expect(tabs()[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(detail.renderRoot.activeElement).toBe(tabs()[1]);
+
+    tabs()[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await settle(detail);
+    expect(tabs()[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(detail.renderRoot.activeElement).toBe(tabs()[0]);
+
+    tabs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await settle(detail);
+    expect(tabs()[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(detail.renderRoot.activeElement).toBe(tabs()[1]);
+
+    tabs()[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+    await settle(detail);
+    expect(tabs()[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(detail.renderRoot.activeElement).toBe(tabs()[0]);
+
+    // Unrelated keys do not change tabs.
+    tabs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    await settle(detail);
+    expect(tabs()[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(tabs()[1]!.getAttribute('aria-selected')).toBe('false');
+  });
+
+  it('shows scale intervals, degree names and piano fingering for C major', async () => {
+    const detail = await mountDetail();
+
+    expect(texts(detail, '.interval')).toEqual(['W', 'W', 'H', 'W', 'W', 'W', 'H']);
+    expect(
+      [...detail.renderRoot.querySelectorAll('.interval')].map((item) =>
+        item.getAttribute('aria-label'),
+      ),
+    ).toEqual([
+      'Whole step',
+      'Whole step',
+      'Half step',
+      'Whole step',
+      'Whole step',
+      'Whole step',
+      'Half step',
+    ]);
+    expect(texts(detail, '.interval-legend')).toEqual(['W whole · H half']);
+    expect(texts(detail, '.degree-names')).toEqual([
+      'Tonic · Supertonic · Mediant · Subdominant · Dominant · Submediant · Leading tone',
+    ]);
+
+    const scalePiano = detail.renderRoot.querySelector('.scale-piano-svg')!;
+    expect(scalePiano.getAttribute('role')).toBe('img');
+    expect(scalePiano.getAttribute('viewBox')).toBe('0 0 224 94');
+    expect(scalePiano.getAttribute('aria-label')).toBe(
+      'Piano keyboard for the C major scale with fingerings. Right hand ascending: C with finger 1, D with finger 2, E with finger 3, F with finger 1, G with finger 2, A with finger 3, B with finger 4, C an octave higher with finger 5. Left hand ascending: C with finger 5, D with finger 4, E with finger 3, F with finger 2, G with finger 1, A with finger 3, B with finger 2, C an octave higher with finger 1.',
+    );
+    expect(scalePiano.querySelectorAll('.piano-key')).toHaveLength(13);
+    expect(scalePiano.querySelectorAll('.piano-key.active')).toHaveLength(8);
+    expect(scalePiano.querySelectorAll('.piano-key.root')).toHaveLength(2);
+    expect(scalePiano.querySelectorAll('.scale-finger-marker.right-hand')).toHaveLength(8);
+    expect(scalePiano.querySelectorAll('.scale-finger-marker.left-hand')).toHaveLength(8);
+    expect(
+      [...scalePiano.querySelectorAll('.scale-finger-marker.right-hand .scale-finger-number')].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(['1', '2', '3', '1', '2', '3', '4', '5']);
+    expect(
+      [...scalePiano.querySelectorAll('.scale-finger-marker.left-hand .scale-finger-number')].map(
+        (node) => node.textContent,
+      ),
+    ).toEqual(['5', '4', '3', '2', '1', '3', '2', '1']);
+
+    const rightRow = detail.renderRoot.querySelector('.fingering-row.right-hand')!;
+    const leftRow = detail.renderRoot.querySelector('.fingering-row.left-hand')!;
+    expect(rightRow.getAttribute('role')).toBe('group');
+    expect(rightRow.getAttribute('aria-label')).toBe('Right hand fingering');
+    expect(leftRow.getAttribute('aria-label')).toBe('Left hand fingering');
+    expect(texts(detail, '.fingering-row.right-hand .finger-note')).toEqual([
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      'C',
+    ]);
+    expect(texts(detail, '.fingering-row.right-hand .finger-value')).toEqual([
+      '1',
+      '2',
+      '3',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+    ]);
+    expect(texts(detail, '.fingering-row.left-hand .finger-value')).toEqual([
+      '5',
+      '4',
+      '3',
+      '2',
+      '1',
+      '3',
+      '2',
+      '1',
+    ]);
+    expect(
+      [...rightRow.querySelectorAll('.finger-cell')].map((cell) => cell.getAttribute('aria-label')),
+    ).toEqual([
+      'C, finger 1',
+      'D, finger 2',
+      'E, finger 3',
+      'F, finger 1',
+      'G, finger 2',
+      'A, finger 3',
+      'B, finger 4',
+      'C octave, finger 5',
+    ]);
+    expect(
+      normalize(detail.renderRoot.querySelector('.scale-piano-figure figcaption')?.textContent),
+    ).toBe('Right hand above · left hand below · ascending one octave');
+    expect(normalize(detail.renderRoot.querySelector('.fingering-legend')?.textContent)).toContain(
+      '1 thumb · 2 index · 3 middle · 4 ring · 5 little finger.',
+    );
+  });
+
+  it('updates scale intervals, degree names and fingerings for sharp and minor keys', async () => {
+    const detail = await mountDetail({ state: { selectedKey: 'F#' } });
+
+    expect(texts(detail, '.interval')).toEqual(['W', 'W', 'H', 'W', 'W', 'W', 'H']);
+    expect(
+      [...detail.renderRoot.querySelectorAll('.scale-piano-svg .piano-key.active')].length,
+    ).toBe(8);
+    expect(detail.renderRoot.querySelector('.scale-piano-svg')?.getAttribute('viewBox')).toBe(
+      '0 0 252 94',
+    );
+    expect(texts(detail, '.fingering-row.right-hand .finger-value')).toEqual([
+      '2',
+      '3',
+      '4',
+      '1',
+      '2',
+      '3',
+      '1',
+      '2',
+    ]);
+    expect(texts(detail, '.fingering-row.left-hand .finger-value')).toEqual([
+      '4',
+      '3',
+      '2',
+      '1',
+      '3',
+      '2',
+      '1',
+      '4',
+    ]);
+    expect(texts(detail, '.fingering-row.right-hand .finger-note')).toEqual([
+      'F♯',
+      'G♯',
+      'A♯',
+      'B',
+      'C♯',
+      'D♯',
+      'E♯',
+      'F♯',
+    ]);
+
+    mounted!.store.setMode('minor');
+    await settle(detail);
+    expect(normalize(detail.renderRoot.querySelector('.title')?.textContent)).toBe('D♯ minor');
+    expect(texts(detail, '.interval')).toEqual(['W', 'H', 'W', 'W', 'H', 'W', 'W']);
+    expect(texts(detail, '.degree-names')[0]).toContain('Subtonic');
+    expect(texts(detail, '.fingering-row.right-hand .finger-value')).toEqual([
+      '3',
+      '1',
+      '2',
+      '3',
+      '4',
+      '1',
+      '2',
+      '3',
+    ]);
+    expect(texts(detail, '.fingering-row.left-hand .finger-value')).toEqual([
+      '2',
+      '1',
+      '4',
+      '3',
+      '2',
+      '1',
+      '3',
+      '2',
+    ]);
+
+    // G♯ minor (relative to B major) uses the alternative natural-minor left hand.
+    mounted!.store.selectKey('B');
+    await settle(detail);
+    expect(normalize(detail.renderRoot.querySelector('.title')?.textContent)).toBe('G♯ minor');
+    expect(texts(detail, '.fingering-row.right-hand .finger-value')).toEqual([
+      '3',
+      '4',
+      '1',
+      '2',
+      '3',
+      '1',
+      '2',
+      '3',
+    ]);
+    expect(texts(detail, '.fingering-row.left-hand .finger-value')).toEqual([
+      '3',
+      '2',
+      '1',
+      '3',
+      '2',
+      '1',
+      '4',
+      '3',
+    ]);
+  });
 });

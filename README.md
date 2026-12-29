@@ -5,10 +5,12 @@ An installable, offline-first circle-of-fifths PWA for learning music theory.
 **Live app:** <https://alisabzevari.github.io/circle/>
 
 Pick a major or relative minor key on the wheel — switch between the two with the Major/Minor
-toggle in the header — to see its key signature on a treble staff, scale and all seven diatonic
-chords, each with staff notation, a guitar chord diagram and highlighted piano keys. The relative
-key follows the selection, the enharmonic slot toggles between F♯ and G♭, and the whole app keeps
-working without a network connection after the first visit.
+toggle in the header — to see its key details split into Scale and Chords tabs. The Scale tab
+covers the key signature on a treble staff, scale notes and intervals, degree names and one-octave
+piano fingerings for both hands; the Chords tab shows all seven diatonic chords, each with staff
+notation, a guitar chord diagram and highlighted piano keys. The relative key follows the
+selection, the enharmonic slot toggles between F♯ and G♭, and the whole app keeps working without a
+network connection after the first visit.
 
 ## Highlights
 
@@ -17,8 +19,12 @@ working without a network connection after the first visit.
 - **Major / Minor toggle** — the segmented control in the header switches the outer ring, hub and
   detail panel between major keys and their relative natural minors (scales, key signatures and
   diatonic chords all follow).
-- **Complete detail panel** — key name, relative key, key signature drawn on a treble staff with
-  the accidentals listed in order, and the seven-note scale.
+- **Tabbed detail panel** — key name and relative key above accessible **Scale** and **Chords**
+  tabs, with keyboard support (arrow keys, Home/End) and the chosen tab kept while changing keys.
+- **Scale tab with piano fingering** — key signature drawn on a treble staff with the accidentals
+  listed in order, the seven-note scale, whole/half-step interval pattern, scale-degree names and
+  a tonic-to-tonic piano keyboard plus right- and left-hand finger sequences for one-octave scale
+  practice.
 - **Diatonic chords with three visual aids** — every triad shows roman numeral, quality and spelled
   notes plus compact treble-staff notation, a guitar chord diagram and a one-octave piano keyboard
   with the root highlighted.
@@ -84,14 +90,15 @@ npx playwright install chromium
 
 - **Unit tests** (`src/domain/*.test.ts`, `src/presentation/*.test.ts`, `src/state/*.test.ts`) run in
   Node. `src/domain/**` and `src/presentation/**` are enforced at 100% statements, branches,
-  functions and lines.
+  functions and lines, including scale intervals and fingerings for every key.
 - **Component tests** (`src/components/*.test.ts`) run in real Chromium via Vitest browser mode:
-  wheel rendering and keyboard navigation, major/minor and enharmonic toggles, detail panel
-  (including key-signature staff and chord staff/guitar/piano visuals), update prompt, install
-  button and app shell wiring.
+  wheel rendering and keyboard navigation, major/minor and enharmonic toggles, detail panel tabs
+  and keyboard navigation, scale intervals/degree names/piano fingering, key-signature staff and
+  chord staff/guitar/piano visuals, update prompt, install button and app shell wiring.
 - **E2E tests** (`tests/e2e/`) drive the production build served by `vite preview`:
-  - cold load and theory content for C, D major and other keys, including staff notation, guitar
-    diagrams and piano keys for every diatonic chord;
+  - cold load and theory content for C, D major and other keys, including scale intervals,
+    degree names and piano fingerings plus staff notation, guitar diagrams and piano keys for
+    every diatonic chord in the Chords tab;
   - click, keyboard-only, deep-link and invalid-query flows;
   - F♯ ↔ G♭ spelling across wheel, panel, URL and diagrams;
   - major ↔ minor switching across the header control, wheel, panel, URL, persistence and
@@ -109,7 +116,7 @@ npx playwright install chromium
 
 ```text
 src/
-├─ domain/          Pure music theory: line of fifths, spellings, signatures, scales, triads
+├─ domain/          Pure music theory: line of fifths, spellings, signatures, scales, fingerings, triads
 ├─ presentation/    Formatting, SVG wheel geometry and staff/guitar/piano layout
 ├─ state/           Store, persistence, URL sync and Lit context bridge
 ├─ components/      Lit custom elements (app shell, header, wheel, detail panel, diagrams, prompts)

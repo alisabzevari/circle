@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_IDS, majorKey } from '../domain/keys';
+import { KEY_IDS, majorKey, relativeMinor } from '../domain/keys';
+import { formatPitch } from '../domain/pitch';
 import type { Chord, ChordQuality } from '../domain/types';
 import {
   FLAT_SIGNATURE_STEPS,
   GUITAR_FRET_YS,
   GUITAR_STRING_XS,
+  SCALE_PIANO_HEIGHT,
   SHARP_SIGNATURE_STEPS,
   chordStaffLayout,
   guitarDiagramLayout,
   keySignatureStaffMarks,
   pianoKeyboardLayout,
+  scalePianoKeyboardLayout,
   staffStepY,
 } from './notation';
 
@@ -237,5 +240,118 @@ describe('piano keyboard diagrams', () => {
       'A♯',
     ]);
     expect(fSharpMajor.filter((key) => key.root).map((key) => key.name)).toEqual(['F♯']);
+  });
+});
+
+describe('scale piano keyboard and fingering layout', () => {
+  it('lays out a white-key scale from tonic to tonic with finger markers', () => {
+    const layout = scalePianoKeyboardLayout(majorKey('C'));
+    expect(layout.width).toBe(224);
+    expect(layout.height).toBe(SCALE_PIANO_HEIGHT);
+    expect(layout.keys).toHaveLength(13);
+    const whites = layout.keys.filter((key) => !key.black);
+    const blacks = layout.keys.filter((key) => key.black);
+    expect(whites.map((key) => key.semitoneOffset)).toEqual([0, 2, 4, 5, 7, 9, 11, 12]);
+    expect(whites.map((key) => key.x)).toEqual([0, 28, 56, 84, 112, 140, 168, 196]);
+    expect(whites.every((key) => key.y === 24 && key.width === 28 && key.height === 46)).toBe(true);
+    expect(blacks.map((key) => key.semitoneOffset)).toEqual([1, 3, 6, 8, 10]);
+    expect(blacks.map((key) => key.x)).toEqual([19.5, 47.5, 103.5, 131.5, 159.5]);
+    expect(blacks.every((key) => key.y === 24 && key.width === 17 && key.height === 29)).toBe(true);
+    expect(layout.keys.filter((key) => key.active).map((key) => key.semitoneOffset)).toEqual([
+      0, 2, 4, 5, 7, 9, 11, 12,
+    ]);
+    expect(layout.keys.filter((key) => key.root).map((key) => key.semitoneOffset)).toEqual([0, 12]);
+
+    expect(layout.rightHand.map((marker) => marker.x)).toEqual([
+      14, 42, 70, 98, 126, 154, 182, 210,
+    ]);
+    expect(layout.rightHand.map((marker) => marker.finger)).toEqual([1, 2, 3, 1, 2, 3, 4, 5]);
+    expect(layout.rightHand.map((marker) => formatPitch(marker.pitch))).toEqual([
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      'C',
+    ]);
+    expect(layout.rightHand.every((marker) => marker.y === 12 && !marker.black)).toBe(true);
+    expect(layout.leftHand.map((marker) => marker.finger)).toEqual([5, 4, 3, 2, 1, 3, 2, 1]);
+    expect(layout.leftHand.every((marker) => marker.y === 82)).toBe(true);
+  });
+
+  it('adds neighbouring white keys for black-key tonics and mirrors enharmonic geometry', () => {
+    const fSharpMajor = scalePianoKeyboardLayout(majorKey('F#'));
+    expect(fSharpMajor.width).toBe(252);
+    expect(fSharpMajor.keys).toHaveLength(15);
+    const whites = fSharpMajor.keys.filter((key) => !key.black);
+    const blacks = fSharpMajor.keys.filter((key) => key.black);
+    expect(whites.map((key) => key.semitoneOffset)).toEqual([-1, 1, 3, 5, 6, 8, 10, 11, 13]);
+    expect(whites.map((key) => key.x)).toEqual([0, 28, 56, 84, 112, 140, 168, 196, 224]);
+    expect(blacks.map((key) => key.semitoneOffset)).toEqual([0, 2, 4, 7, 9, 12]);
+    expect(blacks.map((key) => key.x)).toEqual([19.5, 47.5, 75.5, 131.5, 159.5, 215.5]);
+    expect(
+      fSharpMajor.keys
+        .filter((key) => key.active)
+        .map((key) => key.semitoneOffset)
+        .sort((a, b) => a - b),
+    ).toEqual([0, 2, 4, 5, 7, 9, 11, 12]);
+    expect(fSharpMajor.rightHand.map((marker) => marker.x)).toEqual([
+      28, 56, 84, 98, 140, 168, 210, 224,
+    ]);
+    expect(fSharpMajor.rightHand.map((marker) => marker.finger)).toEqual([2, 3, 4, 1, 2, 3, 1, 2]);
+    expect(fSharpMajor.rightHand.map((marker) => marker.black)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+    ]);
+    expect(fSharpMajor.rightHand.map((marker) => formatPitch(marker.pitch))).toEqual([
+      'F♯',
+      'G♯',
+      'A♯',
+      'B',
+      'C♯',
+      'D♯',
+      'E♯',
+      'F♯',
+    ]);
+
+    const gFlatMajor = scalePianoKeyboardLayout(majorKey('Gb'));
+    expect(gFlatMajor.keys.map((key) => key.x)).toEqual(fSharpMajor.keys.map((key) => key.x));
+    expect(gFlatMajor.rightHand.map((marker) => marker.x)).toEqual(
+      fSharpMajor.rightHand.map((marker) => marker.x),
+    );
+    expect(gFlatMajor.rightHand.map((marker) => formatPitch(marker.pitch))).toEqual([
+      'G♭',
+      'A♭',
+      'B♭',
+      'C♭',
+      'D♭',
+      'E♭',
+      'F',
+      'G♭',
+    ]);
+  });
+
+  it('uses minor fingerings and supports every key mode', () => {
+    const aMinor = scalePianoKeyboardLayout(relativeMinor('C'));
+    expect(aMinor.rightHand.map((marker) => marker.finger)).toEqual([1, 2, 3, 1, 2, 3, 4, 5]);
+    expect(aMinor.leftHand.map((marker) => marker.finger)).toEqual([5, 4, 3, 2, 1, 3, 2, 1]);
+    expect(aMinor.width).toBe(224);
+
+    for (const id of KEY_IDS) {
+      for (const key of [majorKey(id), relativeMinor(id)]) {
+        const layout = scalePianoKeyboardLayout(key);
+        expect(layout.rightHand).toHaveLength(8);
+        expect(layout.leftHand).toHaveLength(8);
+        expect(layout.keys.filter((key) => key.active)).toHaveLength(8);
+      }
+    }
   });
 });

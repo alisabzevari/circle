@@ -2,7 +2,8 @@ import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { slotForKey } from '../domain/circle';
 import { keyForMode } from '../domain/keys';
 import { formatPitch } from '../domain/pitch';
-import type { Chord, KeyId, Mode } from '../domain/types';
+import { scaleDegreeNames, scaleSteps } from '../domain/scale';
+import type { Chord, KeyId, KeyInfo, Mode } from '../domain/types';
 import { signatureSummary } from '../presentation/format';
 import {
   GUITAR_HEIGHT,
@@ -12,6 +13,8 @@ import {
   STAFF_HEIGHT,
   STAFF_WIDTH,
   guitarDiagramLayout,
+  scalePianoKeyboardLayout,
+  type ScaleFingerMarker,
 } from '../presentation/notation';
 import { StoreController } from '../state/store-controller';
 import { shadowBase } from '../styles/shadow';
@@ -21,11 +24,18 @@ import {
   guitarDiagramSvg,
   keySignatureMarksSvg,
   pianoKeyboardSvg,
+  scalePianoKeyboardSvg,
   staffLinesSvg,
 } from './notation-svg';
 import { pitchHtml } from './pitch-text';
 
 const SIXTH_SPELLINGS: readonly KeyId[] = ['F#', 'Gb'];
+type DetailTab = 'scale' | 'chords';
+
+const DETAIL_TABS: readonly { readonly id: DetailTab; readonly label: string }[] = [
+  { id: 'scale', label: 'Scale' },
+  { id: 'chords', label: 'Chords' },
+];
 
 function relativeModeOf(mode: Mode): Mode {
   return mode === 'major' ? 'minor' : 'major';
@@ -33,6 +43,7 @@ function relativeModeOf(mode: Mode): Mode {
 
 export class CotfKeyDetail extends LitElement {
   private readonly store = new StoreController(this);
+  private activeTab: DetailTab = 'scale';
 
   override render(): TemplateResult {
     const selectedKey = this.store.state.selectedKey;
@@ -53,58 +64,235 @@ export class CotfKeyDetail extends LitElement {
           ${isEnharmonic ? this.renderSpellingToggle(selectedKey) : nothing}
         </header>
 
-        <section class="block" aria-labelledby="signature-heading">
-          <h3 class="block-title" id="signature-heading">Key signature</h3>
-          <div class="signature-row">
-            <div class="signature-visual">
-              <svg
-                class="staff-svg signature-staff"
-                viewBox="0 0 ${STAFF_WIDTH} ${STAFF_HEIGHT}"
-                role="img"
-                aria-label=${this.signatureAriaLabel()}
+        <div class="tabs" role="tablist" aria-label="Key details">
+          ${DETAIL_TABS.map((tab) => {
+            const active = this.activeTab === tab.id;
+            return html`
+              <button
+                type="button"
+                role="tab"
+                class="tab ${active ? 'active' : ''}"
+                id="tab-${tab.id}"
+                aria-selected=${active ? 'true' : 'false'}
+                aria-controls="panel-${tab.id}"
+                tabindex=${active ? '0' : '-1'}
+                @click=${() => this.selectTab(tab.id)}
+                @keydown=${(event: KeyboardEvent) => this.onTabKeydown(event, tab.id)}
               >
-                ${staffLinesSvg()} ${clefSvg()} ${keySignatureMarksSvg(key.signature)}
-              </svg>
-            </div>
-            <div class="signature-copy">
-              <span class="signature-summary">${signatureSummary(key.signature)}</span>
-              ${
-                key.signature.accidentals.length > 0
-                  ? html`
-                      <ul class="chips" aria-label="Accidentals in order">
-                        ${key.signature.accidentals.map(
-                          (pitch) => html`<li class="chip">${pitchHtml(pitch)}</li>`,
-                        )}
-                      </ul>
-                    `
-                  : nothing
-              }
-            </div>
-          </div>
+                ${tab.label}
+              </button>
+            `;
+          })}
+        </div>
+
+        <section
+          class="tab-panel"
+          id="panel-scale"
+          role="tabpanel"
+          aria-labelledby="tab-scale"
+          tabindex="0"
+          ?hidden=${this.activeTab !== 'scale'}
+        >
+          ${this.renderSignatureBlock(key)} ${this.renderScaleBlock(key)}
+          ${this.renderFingeringBlock(key)}
         </section>
 
-        <section class="block" aria-labelledby="scale-heading">
-          <h3 class="block-title" id="scale-heading">Scale</h3>
-          <ol class="scale" aria-label="Scale notes">
-            ${key.scale.map(
-              (pitch, index) => html`
-                <li class="note">
-                  <span class="note-degree" aria-hidden="true">${index + 1}</span>
-                  <span class="note-name">${pitchHtml(pitch)}</span>
-                </li>
-              `,
-            )}
-          </ol>
-        </section>
-
-        <section class="block" aria-labelledby="chords-heading">
-          <h3 class="block-title" id="chords-heading">Diatonic chords</h3>
-          <ol class="chords" aria-label="Diatonic chords">
-            ${key.chords.map((chord) => this.renderChord(chord))}
-          </ol>
+        <section
+          class="tab-panel"
+          id="panel-chords"
+          role="tabpanel"
+          aria-labelledby="tab-chords"
+          tabindex="0"
+          ?hidden=${this.activeTab !== 'chords'}
+        >
+          ${this.renderChordsBlock(key)}
         </section>
       </section>
     `;
+  }
+
+  private selectTab(tab: DetailTab): void {
+    if (this.activeTab === tab) return;
+    this.activeTab = tab;
+    this.requestUpdate();
+  }
+
+  private onTabKeydown(event: KeyboardEvent, current: DetailTab): void {
+    const index = DETAIL_TABS.findIndex((tab) => tab.id === current);
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowRight':
+        nextIndex = (index + 1) % DETAIL_TABS.length;
+        break;
+      case 'ArrowLeft':
+        nextIndex = (index - 1 + DETAIL_TABS.length) % DETAIL_TABS.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = DETAIL_TABS.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const next = DETAIL_TABS[nextIndex]!;
+    this.selectTab(next.id);
+    this.shadowRoot?.querySelector<HTMLButtonElement>(`#tab-${next.id}`)?.focus();
+  }
+
+  private renderSignatureBlock(key: KeyInfo): TemplateResult {
+    return html`
+      <section class="block" aria-labelledby="signature-heading">
+        <h3 class="block-title" id="signature-heading">Key signature</h3>
+        <div class="signature-row">
+          <div class="signature-visual">
+            <svg
+              class="staff-svg signature-staff"
+              viewBox="0 0 ${STAFF_WIDTH} ${STAFF_HEIGHT}"
+              role="img"
+              aria-label=${this.signatureAriaLabel()}
+            >
+              ${staffLinesSvg()} ${clefSvg()} ${keySignatureMarksSvg(key.signature)}
+            </svg>
+          </div>
+          <div class="signature-copy">
+            <span class="signature-summary">${signatureSummary(key.signature)}</span>
+            ${
+              key.signature.accidentals.length > 0
+                ? html`
+                    <ul class="chips" aria-label="Accidentals in order">
+                      ${key.signature.accidentals.map(
+                        (pitch) => html`<li class="chip">${pitchHtml(pitch)}</li>`,
+                      )}
+                    </ul>
+                  `
+                : nothing
+            }
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  private renderScaleBlock(key: KeyInfo): TemplateResult {
+    const steps = scaleSteps(key);
+    return html`
+      <section class="block" aria-labelledby="scale-heading">
+        <h3 class="block-title" id="scale-heading">Scale</h3>
+        <ol class="scale" aria-label="Scale notes">
+          ${key.scale.map(
+            (pitch, index) => html`
+              <li class="note">
+                <span class="note-degree" aria-hidden="true">${index + 1}</span>
+                <span class="note-name">${pitchHtml(pitch)}</span>
+              </li>
+            `,
+          )}
+        </ol>
+        <div class="scale-info">
+          <div class="info-row">
+            <span class="info-label">Intervals</span>
+            <ol class="intervals" aria-label="Intervals between scale notes">
+              ${steps.map(
+                (step) => html`
+                  <li
+                    class="interval ${step}"
+                    aria-label=${step === 'whole' ? 'Whole step' : 'Half step'}
+                    title=${step === 'whole' ? 'Whole step' : 'Half step'}
+                  >
+                    ${step === 'whole' ? 'W' : 'H'}
+                  </li>
+                `,
+              )}
+            </ol>
+            <span class="interval-legend">W whole · H half</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Scale degrees</span>
+            <span class="degree-names">${scaleDegreeNames(key.mode).join(' · ')}</span>
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  private renderFingeringBlock(key: KeyInfo): TemplateResult {
+    const layout = scalePianoKeyboardLayout(key);
+    return html`
+      <section class="block" aria-labelledby="fingering-heading">
+        <h3 class="block-title" id="fingering-heading">Piano fingering</h3>
+        <figure class="scale-piano-figure">
+          <div class="scale-piano-card">
+            <svg
+              class="scale-piano-svg"
+              viewBox="0 0 ${layout.width} ${layout.height}"
+              role="img"
+              aria-label=${this.scalePianoAriaLabel(key)}
+            >
+              ${scalePianoKeyboardSvg(key)}
+            </svg>
+          </div>
+          <figcaption>Right hand above · left hand below · ascending one octave</figcaption>
+        </figure>
+        <div class="fingering-rows">
+          ${this.renderFingeringRow('Right hand', 'right-hand', layout.rightHand)}
+          ${this.renderFingeringRow('Left hand', 'left-hand', layout.leftHand)}
+        </div>
+        <p class="fingering-legend">
+          1 thumb · 2 index · 3 middle · 4 ring · 5 little finger. Reverse the numbers to descend.
+        </p>
+      </section>
+    `;
+  }
+
+  private renderFingeringRow(
+    label: string,
+    handClass: 'right-hand' | 'left-hand',
+    markers: readonly ScaleFingerMarker[],
+  ): TemplateResult {
+    return html`
+      <div class="fingering-row ${handClass}" role="group" aria-label="${label} fingering">
+        <span class="hand-label" aria-hidden="true">${label}</span>
+        <ol class="finger-sequence">
+          ${markers.map(
+            (marker) => html`
+              <li
+                class="finger-cell"
+                aria-label=${`${formatPitch(marker.pitch)}${marker.degree === 7 ? ' octave' : ''}, finger ${marker.finger}`}
+              >
+                <span class="finger-note" aria-hidden="true">${pitchHtml(marker.pitch)}</span>
+                <span class="finger-value" aria-hidden="true">${marker.finger}</span>
+              </li>
+            `,
+          )}
+        </ol>
+      </div>
+    `;
+  }
+
+  private renderChordsBlock(key: KeyInfo): TemplateResult {
+    return html`
+      <section class="block" aria-labelledby="chords-heading">
+        <h3 class="block-title" id="chords-heading">Diatonic chords</h3>
+        <ol class="chords" aria-label="Diatonic chords">
+          ${key.chords.map((chord) => this.renderChord(chord))}
+        </ol>
+      </section>
+    `;
+  }
+
+  private scalePianoAriaLabel(key: KeyInfo): string {
+    const layout = scalePianoKeyboardLayout(key);
+    const describe = (markers: readonly ScaleFingerMarker[]): string =>
+      markers
+        .map(
+          (marker) =>
+            `${marker.degree === 7 ? `${formatPitch(marker.pitch)} an octave higher` : formatPitch(marker.pitch)} with finger ${marker.finger}`,
+        )
+        .join(', ');
+    return `Piano keyboard for the ${key.name} scale with fingerings. Right hand ascending: ${describe(layout.rightHand)}. Left hand ascending: ${describe(layout.leftHand)}.`;
   }
 
   private signatureAriaLabel(): string {
@@ -295,6 +483,48 @@ export class CotfKeyDetail extends LitElement {
           0 0 0 1px var(--border);
       }
 
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 3px;
+        padding: 3px;
+        border-radius: var(--radius-pill);
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--text) 6%, transparent);
+      }
+
+      .tab {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: var(--radius-pill);
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 640;
+        white-space: nowrap;
+      }
+
+      .tab:hover {
+        color: var(--text);
+      }
+
+      .tab.active {
+        color: var(--text);
+        background: var(--surface-raised);
+        box-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.14),
+          0 0 0 1px var(--border);
+      }
+
+      .tab-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .tab-panel[hidden] {
+        display: none;
+      }
+
       .block + .block {
         padding-top: 20px;
         border-top: 1px solid var(--border);
@@ -433,6 +663,184 @@ export class CotfKeyDetail extends LitElement {
         font-weight: 650;
         line-height: 1.3;
         white-space: nowrap;
+      }
+
+      .scale-info {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .info-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+      }
+
+      .info-label {
+        min-width: 92px;
+        color: var(--text-muted);
+        font-size: 10.5px;
+        font-weight: 660;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .intervals {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .interval {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--text) 5%, transparent);
+        font-size: 11.5px;
+        font-weight: 720;
+        line-height: 1;
+      }
+
+      .interval.whole {
+        color: var(--accent-strong);
+      }
+
+      .interval.half {
+        color: var(--cool-strong);
+      }
+
+      .interval-legend {
+        color: var(--text-muted);
+        font-size: 11px;
+        font-weight: 520;
+      }
+
+      .degree-names {
+        flex: 1 1 140px;
+        font-size: 13px;
+        font-weight: 560;
+        line-height: 1.45;
+      }
+
+      .scale-piano-figure {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+      }
+
+      .scale-piano-card {
+        width: 100%;
+        padding: 7px 9px 7px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: color-mix(in srgb, var(--text) 3.5%, transparent);
+      }
+
+      .scale-piano-svg {
+        display: block;
+        width: 100%;
+        max-width: 340px;
+        height: auto;
+        margin-inline: auto;
+        overflow: visible;
+      }
+
+      .scale-piano-figure figcaption {
+        color: var(--text-muted);
+        font-size: 9px;
+        font-weight: 660;
+        letter-spacing: 0.12em;
+        line-height: 1.3;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      .fingering-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 12px;
+      }
+
+      .fingering-row {
+        display: grid;
+        grid-template-columns: 58px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+      }
+
+      .hand-label {
+        font-size: 11px;
+        font-weight: 660;
+        line-height: 1.25;
+      }
+
+      .fingering-row.right-hand .hand-label {
+        color: var(--accent-strong);
+      }
+
+      .fingering-row.left-hand .hand-label {
+        color: var(--cool-strong);
+      }
+
+      .finger-sequence {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 3px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .finger-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        min-width: 0;
+        padding: 4px 1px 3px;
+        border-radius: 8px;
+        border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+        background: color-mix(in srgb, var(--text) 3%, transparent);
+      }
+
+      .finger-note {
+        font-size: 10.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+
+      .finger-value {
+        font-size: 12px;
+        font-weight: 730;
+        line-height: 1.25;
+      }
+
+      .fingering-row.right-hand .finger-value {
+        color: var(--accent-strong);
+      }
+
+      .fingering-row.left-hand .finger-value {
+        color: var(--cool-strong);
+      }
+
+      .fingering-legend {
+        margin: 10px 0 0;
+        color: var(--text-muted);
+        font-size: 11.5px;
+        line-height: 1.45;
       }
 
       .chords {
@@ -628,8 +1036,37 @@ export class CotfKeyDetail extends LitElement {
         fill: var(--accent);
       }
 
+      .scale-finger-badge {
+        stroke-width: 1;
+      }
+
+      .scale-finger-marker.right-hand .scale-finger-badge {
+        fill: var(--accent);
+        stroke: color-mix(in srgb, var(--accent) 55%, black);
+      }
+
+      .scale-finger-marker.right-hand .scale-finger-number {
+        fill: var(--on-accent);
+      }
+
+      .scale-finger-marker.left-hand .scale-finger-badge {
+        fill: var(--cool);
+        stroke: color-mix(in srgb, var(--cool) 55%, black);
+      }
+
+      .scale-finger-marker.left-hand .scale-finger-number {
+        fill: var(--on-cool);
+      }
+
+      .scale-finger-number {
+        font-size: 9.5px;
+        font-weight: 780;
+        text-anchor: middle;
+      }
+
       @media (prefers-reduced-motion: no-preference) {
-        .spelling-option {
+        .spelling-option,
+        .tab {
           transition:
             color var(--duration-fast) ease,
             background-color var(--duration-fast) ease;
