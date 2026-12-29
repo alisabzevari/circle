@@ -2,8 +2,8 @@ import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { slotForKey } from '../domain/circle';
 import { keyForMode } from '../domain/keys';
 import { formatPitch } from '../domain/pitch';
-import { scaleDegreeNames, scaleSteps } from '../domain/scale';
-import type { Chord, KeyId, KeyInfo, Mode } from '../domain/types';
+import { scaleDegreeNames, scaleFingering, scaleSteps } from '../domain/scale';
+import type { Chord, KeyId, KeyInfo, Mode, Pitch } from '../domain/types';
 import { signatureSummary } from '../presentation/format';
 import {
   GUITAR_HEIGHT,
@@ -220,6 +220,8 @@ export class CotfKeyDetail extends LitElement {
 
   private renderFingeringBlock(key: KeyInfo): TemplateResult {
     const layout = scalePianoKeyboardLayout(key);
+    const notes: readonly Pitch[] = [...key.scale, key.tonic];
+    const fingering = scaleFingering(key);
     return html`
       <section class="block" aria-labelledby="fingering-heading">
         <h3 class="block-title" id="fingering-heading">Piano fingering</h3>
@@ -234,15 +236,11 @@ export class CotfKeyDetail extends LitElement {
               ${scalePianoKeyboardSvg(key)}
             </svg>
           </div>
-          <figcaption>Right hand above · left hand below · ascending one octave</figcaption>
         </figure>
         <div class="fingering-rows">
-          ${this.renderFingeringRow('Right hand', 'right-hand', layout.rightHand)}
-          ${this.renderFingeringRow('Left hand', 'left-hand', layout.leftHand)}
+          ${this.renderFingeringRow('Right hand', 'right-hand', notes, fingering.rightHand)}
+          ${this.renderFingeringRow('Left hand', 'left-hand', notes, fingering.leftHand)}
         </div>
-        <p class="fingering-legend">
-          1 thumb · 2 index · 3 middle · 4 ring · 5 little finger. Reverse the numbers to descend.
-        </p>
       </section>
     `;
   }
@@ -250,20 +248,21 @@ export class CotfKeyDetail extends LitElement {
   private renderFingeringRow(
     label: string,
     handClass: 'right-hand' | 'left-hand',
-    markers: readonly ScaleFingerMarker[],
+    notes: readonly Pitch[],
+    fingers: readonly number[],
   ): TemplateResult {
     return html`
       <div class="fingering-row ${handClass}" role="group" aria-label="${label} fingering">
         <span class="hand-label" aria-hidden="true">${label}</span>
         <ol class="finger-sequence">
-          ${markers.map(
-            (marker) => html`
+          ${notes.map(
+            (pitch, index) => html`
               <li
                 class="finger-cell"
-                aria-label=${`${formatPitch(marker.pitch)}${marker.degree === 7 ? ' octave' : ''}, finger ${marker.finger}`}
+                aria-label=${`${formatPitch(pitch)}${index === notes.length - 1 ? ' octave' : ''}, finger ${fingers[index]!}`}
               >
-                <span class="finger-note" aria-hidden="true">${pitchHtml(marker.pitch)}</span>
-                <span class="finger-value" aria-hidden="true">${marker.finger}</span>
+                <span class="finger-note" aria-hidden="true">${pitchHtml(pitch)}</span>
+                <span class="finger-value" aria-hidden="true">${fingers[index]!}</span>
               </li>
             `,
           )}
@@ -289,10 +288,10 @@ export class CotfKeyDetail extends LitElement {
       markers
         .map(
           (marker) =>
-            `${marker.degree === 7 ? `${formatPitch(marker.pitch)} an octave higher` : formatPitch(marker.pitch)} with finger ${marker.finger}`,
+            `${formatPitch(marker.pitch)} with ${marker.fingers.length === 1 ? 'finger' : 'fingers'} ${marker.fingers.join(' and ')}`,
         )
         .join(', ');
-    return `Piano keyboard for the ${key.name} scale with fingerings. Right hand ascending: ${describe(layout.rightHand)}. Left hand ascending: ${describe(layout.leftHand)}.`;
+    return `Piano keyboard from C to B for the ${key.name} scale with fingerings. Right hand: ${describe(layout.rightHand)}. Left hand: ${describe(layout.leftHand)}.`;
   }
 
   private signatureAriaLabel(): string {
@@ -756,16 +755,6 @@ export class CotfKeyDetail extends LitElement {
         overflow: visible;
       }
 
-      .scale-piano-figure figcaption {
-        color: var(--text-muted);
-        font-size: 9px;
-        font-weight: 660;
-        letter-spacing: 0.12em;
-        line-height: 1.3;
-        text-align: center;
-        text-transform: uppercase;
-      }
-
       .fingering-rows {
         display: flex;
         flex-direction: column;
@@ -834,13 +823,6 @@ export class CotfKeyDetail extends LitElement {
 
       .fingering-row.left-hand .finger-value {
         color: var(--cool-strong);
-      }
-
-      .fingering-legend {
-        margin: 10px 0 0;
-        color: var(--text-muted);
-        font-size: 11.5px;
-        line-height: 1.45;
       }
 
       .chords {
@@ -1059,9 +1041,13 @@ export class CotfKeyDetail extends LitElement {
       }
 
       .scale-finger-number {
-        font-size: 9.5px;
+        font-size: 9px;
         font-weight: 780;
         text-anchor: middle;
+      }
+
+      .scale-finger-number.multiple {
+        font-size: 7.5px;
       }
 
       @media (prefers-reduced-motion: no-preference) {

@@ -22,9 +22,10 @@ network connection after the first visit.
 - **Tabbed detail panel** — key name and relative key above accessible **Scale** and **Chords**
   tabs, with keyboard support (arrow keys, Home/End) and the chosen tab kept while changing keys.
 - **Scale tab with piano fingering** — key signature drawn on a treble staff with the accidentals
-  listed in order, the seven-note scale, whole/half-step interval pattern, scale-degree names and
-  a tonic-to-tonic piano keyboard plus right- and left-hand finger sequences for one-octave scale
-  practice.
+  listed in order, the seven-note scale, whole/half-step interval pattern, scale-degree names and a
+  fixed C-to-B piano keyboard with right-hand fingers above and left-hand fingers below (the tonic
+  key shows both start and octave fingers), plus right- and left-hand finger sequences for
+  one-octave scale practice.
 - **Diatonic chords with three visual aids** — every triad shows roman numeral, quality and spelled
   notes plus compact treble-staff notation, a guitar chord diagram and a one-octave piano keyboard
   with the root highlighted.

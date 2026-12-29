@@ -129,13 +129,22 @@ export function scalePianoKeyboardSvg(key: KeyInfo): TemplateResult {
     markers: typeof layout.rightHand,
     hand: 'right-hand' | 'left-hand',
   ): TemplateResult => svg`
-    ${markers.map(
-      (marker) =>
-        svg`<g class="scale-finger-marker ${hand}">
-          <circle class="scale-finger-badge" cx=${marker.x} cy=${marker.y} r="6.8"></circle>
-          <text class="scale-finger-number" x=${marker.x} y=${marker.y} dy="0.35em">${marker.finger}</text>
-        </g>`,
-    )}
+    ${markers.map((marker) => {
+      const multiple = marker.fingers.length > 1;
+      const width = multiple ? 17 : 10;
+      const height = multiple ? 11 : 10;
+      return svg`<g class="scale-finger-marker ${hand}">
+        <rect
+          class="scale-finger-badge"
+          x=${marker.x - width / 2}
+          y=${marker.y - height / 2}
+          width=${width}
+          height=${height}
+          rx=${height / 2}
+        ></rect>
+        <text class="scale-finger-number ${multiple ? 'multiple' : ''}" x=${marker.x} y=${marker.y} dy="0.35em">${marker.fingers.join('·')}</text>
+      </g>`;
+    })}
   `;
   return svg`
     ${layout.keys.map(

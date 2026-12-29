@@ -71,7 +71,15 @@ test.describe('circle of fifths', () => {
       'Tonic · Supertonic · Mediant · Subdominant · Dominant · Submediant · Leading tone',
     );
     await expect(panel.scalePiano).toBeVisible();
-    await expect(panel.scalePianoActiveKeys).toHaveCount(8);
+    await expect(panel.scalePiano).toHaveAttribute('viewBox', '0 0 224 100');
+    await expect(panel.scalePiano.locator('.piano-key')).toHaveCount(12);
+    await expect(panel.scalePianoActiveKeys).toHaveCount(7);
+    await expect(
+      panel.scalePiano.locator('.scale-finger-marker.right-hand .scale-finger-number'),
+    ).toHaveText(['1·5', '2', '3', '1', '2', '3', '4']);
+    await expect(
+      panel.scalePiano.locator('.scale-finger-marker.left-hand .scale-finger-number'),
+    ).toHaveText(['5·1', '4', '3', '2', '1', '3', '2']);
     await expect(panel.rightHandFingers).toHaveText(['1', '2', '3', '1', '2', '3', '4', '5']);
     await expect(panel.leftHandFingers).toHaveText(['5', '4', '3', '2', '1', '3', '2', '1']);
 

@@ -438,25 +438,33 @@ describe('cotf-key-detail', () => {
 
     const scalePiano = detail.renderRoot.querySelector('.scale-piano-svg')!;
     expect(scalePiano.getAttribute('role')).toBe('img');
-    expect(scalePiano.getAttribute('viewBox')).toBe('0 0 224 94');
+    expect(scalePiano.getAttribute('viewBox')).toBe('0 0 224 100');
     expect(scalePiano.getAttribute('aria-label')).toBe(
-      'Piano keyboard for the C major scale with fingerings. Right hand ascending: C with finger 1, D with finger 2, E with finger 3, F with finger 1, G with finger 2, A with finger 3, B with finger 4, C an octave higher with finger 5. Left hand ascending: C with finger 5, D with finger 4, E with finger 3, F with finger 2, G with finger 1, A with finger 3, B with finger 2, C an octave higher with finger 1.',
+      'Piano keyboard from C to B for the C major scale with fingerings. Right hand: C with fingers 1 and 5, D with finger 2, E with finger 3, F with finger 1, G with finger 2, A with finger 3, B with finger 4. Left hand: C with fingers 5 and 1, D with finger 4, E with finger 3, F with finger 2, G with finger 1, A with finger 3, B with finger 2.',
     );
-    expect(scalePiano.querySelectorAll('.piano-key')).toHaveLength(13);
-    expect(scalePiano.querySelectorAll('.piano-key.active')).toHaveLength(8);
-    expect(scalePiano.querySelectorAll('.piano-key.root')).toHaveLength(2);
-    expect(scalePiano.querySelectorAll('.scale-finger-marker.right-hand')).toHaveLength(8);
-    expect(scalePiano.querySelectorAll('.scale-finger-marker.left-hand')).toHaveLength(8);
+    expect(scalePiano.querySelectorAll('.piano-key')).toHaveLength(12);
+    expect(scalePiano.querySelectorAll('.piano-key.white')).toHaveLength(7);
+    expect(scalePiano.querySelectorAll('.piano-key.black')).toHaveLength(5);
+    expect(scalePiano.querySelectorAll('.piano-key.active')).toHaveLength(7);
+    expect(scalePiano.querySelectorAll('.piano-key.root')).toHaveLength(1);
+    expect(scalePiano.querySelectorAll('.scale-finger-marker.right-hand')).toHaveLength(7);
+    expect(scalePiano.querySelectorAll('.scale-finger-marker.left-hand')).toHaveLength(7);
     expect(
       [...scalePiano.querySelectorAll('.scale-finger-marker.right-hand .scale-finger-number')].map(
         (node) => node.textContent,
       ),
-    ).toEqual(['1', '2', '3', '1', '2', '3', '4', '5']);
+    ).toEqual(['1·5', '2', '3', '1', '2', '3', '4']);
     expect(
       [...scalePiano.querySelectorAll('.scale-finger-marker.left-hand .scale-finger-number')].map(
         (node) => node.textContent,
       ),
-    ).toEqual(['5', '4', '3', '2', '1', '3', '2', '1']);
+    ).toEqual(['5·1', '4', '3', '2', '1', '3', '2']);
+    expect(
+      scalePiano.querySelectorAll('.scale-finger-marker.right-hand .scale-finger-badge'),
+    ).toHaveLength(7);
+    expect(
+      scalePiano.querySelectorAll('.scale-finger-marker.left-hand .scale-finger-badge'),
+    ).toHaveLength(7);
 
     const rightRow = detail.renderRoot.querySelector('.fingering-row.right-hand')!;
     const leftRow = detail.renderRoot.querySelector('.fingering-row.left-hand')!;
@@ -505,12 +513,10 @@ describe('cotf-key-detail', () => {
       'B, finger 4',
       'C octave, finger 5',
     ]);
-    expect(
-      normalize(detail.renderRoot.querySelector('.scale-piano-figure figcaption')?.textContent),
-    ).toBe('Right hand above · left hand below · ascending one octave');
-    expect(normalize(detail.renderRoot.querySelector('.fingering-legend')?.textContent)).toContain(
-      '1 thumb · 2 index · 3 middle · 4 ring · 5 little finger.',
-    );
+    expect(detail.renderRoot.querySelector('.scale-piano-figure figcaption')).toBeNull();
+    expect(detail.renderRoot.querySelector('.fingering-legend')).toBeNull();
+    expect(detail.renderRoot.textContent).not.toContain('thumb');
+    expect(detail.renderRoot.textContent).not.toContain('Reverse the numbers');
   });
 
   it('updates scale intervals, degree names and fingerings for sharp and minor keys', async () => {
@@ -519,10 +525,24 @@ describe('cotf-key-detail', () => {
     expect(texts(detail, '.interval')).toEqual(['W', 'W', 'H', 'W', 'W', 'W', 'H']);
     expect(
       [...detail.renderRoot.querySelectorAll('.scale-piano-svg .piano-key.active')].length,
-    ).toBe(8);
+    ).toBe(7);
     expect(detail.renderRoot.querySelector('.scale-piano-svg')?.getAttribute('viewBox')).toBe(
-      '0 0 252 94',
+      '0 0 224 100',
     );
+    expect(
+      [
+        ...detail.renderRoot.querySelectorAll(
+          '.scale-piano-svg .scale-finger-marker.right-hand .scale-finger-number',
+        ),
+      ].map((node) => node.textContent),
+    ).toEqual(['2·2', '3', '4', '1', '2', '3', '1']);
+    expect(
+      [
+        ...detail.renderRoot.querySelectorAll(
+          '.scale-piano-svg .scale-finger-marker.left-hand .scale-finger-number',
+        ),
+      ].map((node) => node.textContent),
+    ).toEqual(['4·4', '3', '2', '1', '3', '2', '1']);
     expect(texts(detail, '.fingering-row.right-hand .finger-value')).toEqual([
       '2',
       '3',

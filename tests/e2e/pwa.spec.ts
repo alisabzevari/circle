@@ -128,7 +128,7 @@ test.describe('PWA', () => {
 
       // Scale fingering and chord diagrams are available offline too.
       await expect(detail(page).scalePiano).toBeVisible();
-      await expect(detail(page).scalePianoActiveKeys).toHaveCount(8);
+      await expect(detail(page).scalePianoActiveKeys).toHaveCount(7);
       await detail(page).chordsTab.click();
       await expect(detail(page).chordsPanel).toBeVisible();
       await expect(detail(page).chordStaffs).toHaveCount(7);

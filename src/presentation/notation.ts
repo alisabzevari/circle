@@ -1,4 +1,3 @@
-import { mod } from '../domain/pitch';
 import { scaleFingering } from '../domain/scale';
 import type { Chord, ChordQuality, KeyInfo, KeySignature, Letter, Pitch } from '../domain/types';
 
@@ -354,33 +353,16 @@ export function pianoKeyboardLayout(chord: Chord): readonly PianoKeyLayout[] {
 // Scale piano keyboard with fingering
 // ---------------------------------------------------------------------------
 
-export const SCALE_PIANO_WHITE_WIDTH = 28;
-export const SCALE_PIANO_BLACK_WIDTH = 17;
-export const SCALE_PIANO_HEIGHT = 94;
-const SCALE_PIANO_KEYBOARD_TOP = 24;
-const SCALE_PIANO_WHITE_HEIGHT = 46;
-const SCALE_PIANO_BLACK_HEIGHT = 29;
-const SCALE_PIANO_RIGHT_HAND_Y = 12;
-const SCALE_PIANO_LEFT_HAND_Y = 82;
-
-/** Chromatic pitch classes C, C♯, D, … B; true marks a black key. */
-const PIANO_BLACK_PITCH_CLASSES: readonly boolean[] = [
-  false,
-  true,
-  false,
-  true,
-  false,
-  false,
-  true,
-  false,
-  true,
-  false,
-  true,
-  false,
-];
+export const SCALE_PIANO_WHITE_WIDTH = 32;
+export const SCALE_PIANO_BLACK_WIDTH = 20;
+export const SCALE_PIANO_HEIGHT = 100;
+const SCALE_PIANO_KEYBOARD_TOP = 26;
+const SCALE_PIANO_WHITE_HEIGHT = 48;
+const SCALE_PIANO_BLACK_HEIGHT = 30;
+const SCALE_PIANO_RIGHT_HAND_Y = 13;
+const SCALE_PIANO_LEFT_HAND_Y = 87;
 
 export interface ScalePianoKeyLayout {
-  readonly semitoneOffset: number;
   readonly pitchClass: number;
   readonly black: boolean;
   readonly active: boolean;
@@ -392,10 +374,9 @@ export interface ScalePianoKeyLayout {
 }
 
 export interface ScaleFingerMarker {
-  /** Scale degree 0–7; 7 is the octave tonic. */
-  readonly degree: number;
   readonly pitch: Pitch;
-  readonly finger: number;
+  /** One finger, or start and octave fingers when the tonic appears once. */
+  readonly fingers: readonly number[];
   readonly x: number;
   readonly y: number;
   readonly black: boolean;
@@ -410,70 +391,54 @@ export interface ScalePianoLayout {
 }
 
 /**
- * One-octave piano keyboard from tonic to tonic, with all eight scale notes highlighted
- * and finger markers centred above (right hand) and below (left hand) their keys.
- * Black-key tonics get one neighbouring white key on each side so every key is whole.
+ * One-octave C-to-B piano keyboard with the scale's pitch classes highlighted.
+ * Finger markers sit above (right hand) and below (left hand) the keys; the tonic key
+ * carries both the ascending start and octave fingers.
  */
 export function scalePianoKeyboardLayout(key: KeyInfo): ScalePianoLayout {
+  const scalePitchClasses = new Set(key.scale.map((pitch) => pitch.pitchClass));
   const tonicPitchClass = key.tonic.pitchClass;
-  const startsOnBlack = PIANO_BLACK_PITCH_CLASSES[tonicPitchClass]!;
-  const rangeStart = startsOnBlack ? -1 : 0;
-  const rangeEnd = startsOnBlack ? 13 : 12;
-  const scaleOffsets = key.scale.map((pitch) => mod(pitch.pitchClass - tonicPitchClass, 12));
-  const noteOffsets = [...scaleOffsets, 12];
-  const activeOffsets = new Set(noteOffsets);
-  const whites: ScalePianoKeyLayout[] = [];
-  const blacks: ScalePianoKeyLayout[] = [];
-  const keysByOffset = new Map<number, ScalePianoKeyLayout>();
-  let whiteCount = 0;
+  const state = (pitchClass: number) => {
+    const active = scalePitchClasses.has(pitchClass);
+    return { active, root: active && pitchClass === tonicPitchClass };
+  };
 
-  for (let offset = rangeStart; offset <= rangeEnd; offset += 1) {
-    const pitchClass = mod(tonicPitchClass + offset, 12);
-    const black = PIANO_BLACK_PITCH_CLASSES[pitchClass]!;
-    const active = activeOffsets.has(offset);
-    const root = active && mod(offset, 12) === 0;
-    if (black) {
-      const x = whiteCount * SCALE_PIANO_WHITE_WIDTH - SCALE_PIANO_BLACK_WIDTH / 2;
-      const pianoKey: ScalePianoKeyLayout = {
-        semitoneOffset: offset,
-        pitchClass,
-        black,
-        active,
-        root,
-        x,
-        y: SCALE_PIANO_KEYBOARD_TOP,
-        width: SCALE_PIANO_BLACK_WIDTH,
-        height: SCALE_PIANO_BLACK_HEIGHT,
-      };
-      blacks.push(pianoKey);
-      keysByOffset.set(offset, pianoKey);
-      continue;
-    }
-    const pianoKey: ScalePianoKeyLayout = {
-      semitoneOffset: offset,
-      pitchClass,
-      black,
-      active,
-      root,
-      x: whiteCount * SCALE_PIANO_WHITE_WIDTH,
-      y: SCALE_PIANO_KEYBOARD_TOP,
-      width: SCALE_PIANO_WHITE_WIDTH,
-      height: SCALE_PIANO_WHITE_HEIGHT,
-    };
-    whites.push(pianoKey);
-    keysByOffset.set(offset, pianoKey);
-    whiteCount += 1;
-  }
-
-  const notes: readonly Pitch[] = [...key.scale, key.tonic];
+  const whites: ScalePianoKeyLayout[] = PIANO_WHITE_PITCH_CLASSES.map((pitchClass, index) => ({
+    pitchClass,
+    black: false,
+    ...state(pitchClass),
+    x: index * SCALE_PIANO_WHITE_WIDTH,
+    y: SCALE_PIANO_KEYBOARD_TOP,
+    width: SCALE_PIANO_WHITE_WIDTH,
+    height: SCALE_PIANO_WHITE_HEIGHT,
+  }));
+  const blacks: ScalePianoKeyLayout[] = PIANO_BLACK_KEYS.map((pianoKey) => ({
+    pitchClass: pianoKey.pitchClass,
+    black: true,
+    ...state(pianoKey.pitchClass),
+    x: pianoKey.boundary * SCALE_PIANO_WHITE_WIDTH - SCALE_PIANO_BLACK_WIDTH / 2,
+    y: SCALE_PIANO_KEYBOARD_TOP,
+    width: SCALE_PIANO_BLACK_WIDTH,
+    height: SCALE_PIANO_BLACK_HEIGHT,
+  }));
+  const keys = [...whites, ...blacks];
+  const keysByPitchClass = new Map(keys.map((pianoKey) => [pianoKey.pitchClass, pianoKey]));
   const fingering = scaleFingering(key);
+  const entriesFor = (
+    fingers: readonly number[],
+  ): readonly { readonly pitch: Pitch; readonly fingers: readonly number[] }[] => [
+    { pitch: key.scale[0]!, fingers: [fingers[0]!, fingers[7]!] },
+    ...key.scale.slice(1).map((pitch, index) => ({
+      pitch,
+      fingers: [fingers[index + 1]!],
+    })),
+  ];
   const markersFor = (fingers: readonly number[], y: number): ScaleFingerMarker[] =>
-    noteOffsets.map((offset, degree) => {
-      const pianoKey = keysByOffset.get(offset)!;
+    entriesFor(fingers).map((entry) => {
+      const pianoKey = keysByPitchClass.get(entry.pitch.pitchClass)!;
       return {
-        degree,
-        pitch: notes[degree]!,
-        finger: fingers[degree]!,
+        pitch: entry.pitch,
+        fingers: entry.fingers,
         x: pianoKey.x + pianoKey.width / 2,
         y,
         black: pianoKey.black,
@@ -481,9 +446,9 @@ export function scalePianoKeyboardLayout(key: KeyInfo): ScalePianoLayout {
     });
 
   return {
-    width: whiteCount * SCALE_PIANO_WHITE_WIDTH,
+    width: PIANO_WHITE_PITCH_CLASSES.length * SCALE_PIANO_WHITE_WIDTH,
     height: SCALE_PIANO_HEIGHT,
-    keys: [...whites, ...blacks],
+    keys,
     rightHand: markersFor(fingering.rightHand, SCALE_PIANO_RIGHT_HAND_Y),
     leftHand: markersFor(fingering.leftHand, SCALE_PIANO_LEFT_HAND_Y),
   };

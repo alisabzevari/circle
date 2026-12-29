@@ -34,7 +34,7 @@ test.describe('accessibility', () => {
     await expectKey(page, 'B major', 'G♯ minor');
     await expect(detail(page).signatureAccidentals).toHaveCount(5);
     await expect(detail(page).scalePiano).toBeVisible();
-    await expect(detail(page).scalePianoActiveKeys).toHaveCount(8);
+    await expect(detail(page).scalePianoActiveKeys).toHaveCount(7);
     expect(await seriousViolations(page)).toEqual([]);
 
     // Chord notation, guitar and piano diagrams live in the Chords tab.
@@ -63,7 +63,7 @@ test.describe('accessibility', () => {
     await expect(detail(page).signatureAccidentals).toHaveCount(6);
     await detail(page).scaleTab.click();
     await expect(detail(page).scalePanel).toBeVisible();
-    await expect(detail(page).scalePianoActiveKeys).toHaveCount(8);
+    await expect(detail(page).scalePianoActiveKeys).toHaveCount(7);
     await expect(detail(page).intervals).toHaveText(['W', 'H', 'W', 'W', 'H', 'W', 'W']);
     expect(await seriousViolations(page)).toEqual([]);
   });
