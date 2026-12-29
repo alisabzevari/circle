@@ -105,8 +105,8 @@ For the selected major key, show:
      ledger line.
    - **Guitar chord diagram:** a six-string shape with nut or base-fret label, open/muted markers
      and root notes highlighted.
-   - **Piano keys:** a one-octave C–B keyboard with the chord's pitch classes highlighted and the
-     root distinct.
+   - **Piano keys:** a two-octave keyboard starting on the chord's root, with only the three
+     root-position chord notes highlighted and the root distinct.
 
 On wide screens the detail panel sits beside the wheel; on narrow screens it stacks below it.
 Changing the selection updates the panel and diagrams immediately (no page navigation).

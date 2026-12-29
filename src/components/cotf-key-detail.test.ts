@@ -84,10 +84,11 @@ describe('cotf-key-detail', () => {
     expect(detail.renderRoot.querySelectorAll('.piano-svg')).toHaveLength(7);
     for (const chord of detail.renderRoot.querySelectorAll('.chord')) {
       expect(chord.querySelectorAll('.staff-notehead')).toHaveLength(3);
-      expect(chord.querySelectorAll('.piano-key')).toHaveLength(12);
+      expect(chord.querySelectorAll('.piano-key')).toHaveLength(25);
       expect(chord.querySelectorAll('.piano-key.active')).toHaveLength(3);
       expect(chord.querySelectorAll('.piano-key.root')).toHaveLength(1);
       expect(chord.querySelectorAll('figcaption')).toHaveLength(3);
+      expect(chord.querySelector('.piano-svg')?.getAttribute('viewBox')).toBe('0 0 240 54');
     }
 
     const tonic = chordAt(detail, 0);
@@ -157,6 +158,9 @@ describe('cotf-key-detail', () => {
     expect(tonic.querySelectorAll('.guitar-open')).toHaveLength(1);
     expect(tonic.querySelector('.guitar-open.root')).not.toBeNull();
     expect(tonic.querySelectorAll('.guitar-muted')).toHaveLength(2);
+    expect(tonic.querySelectorAll('.piano-key.active')).toHaveLength(3);
+    expect(tonic.querySelectorAll('.piano-key.root')).toHaveLength(1);
+    expect(tonic.querySelector('.piano-svg')?.getAttribute('viewBox')).toBe('0 0 240 54');
   });
 
   it('offers the enharmonic toggle only on slot 6 and switches spelling everywhere', async () => {

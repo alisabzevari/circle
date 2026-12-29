@@ -8,10 +8,12 @@ import {
   GUITAR_STRING_XS,
   SCALE_PIANO_HEIGHT,
   SHARP_SIGNATURE_STEPS,
+  PIANO_WIDTH,
   chordStaffLayout,
   guitarDiagramLayout,
   keySignatureStaffMarks,
   pianoKeyboardLayout,
+  pianoKeyboardWidth,
   scalePianoKeyboardLayout,
   staffStepY,
 } from './notation';
@@ -212,34 +214,132 @@ describe('guitar chord diagrams', () => {
 });
 
 describe('piano keyboard diagrams', () => {
-  it('lays out seven white and five black keys and highlights C major', () => {
-    const keys = pianoKeyboardLayout(chordFor('C', 0));
-    expect(keys).toHaveLength(12);
+  it('lays out two octaves from C to C and highlights the three C major chord tones', () => {
+    const chord = chordFor('C', 0);
+    const keys = pianoKeyboardLayout(chord);
+    expect(pianoKeyboardWidth(chord)).toBe(PIANO_WIDTH);
+    expect(pianoKeyboardWidth(chord)).toBe(240);
+    expect(keys).toHaveLength(25);
     const whites = keys.filter((key) => !key.black);
     const blacks = keys.filter((key) => key.black);
-    expect(whites.map((key) => key.name)).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
-    expect(blacks.map((key) => key.name)).toEqual(['C♯', 'D♯', 'F♯', 'G♯', 'A♯']);
-    expect(whites.map((key) => key.x)).toEqual([0, 16, 32, 48, 64, 80, 96]);
+    expect(whites.map((key) => key.name)).toEqual([
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      'C',
+    ]);
+    expect(blacks.map((key) => key.name)).toEqual([
+      'C♯',
+      'D♯',
+      'F♯',
+      'G♯',
+      'A♯',
+      'C♯',
+      'D♯',
+      'F♯',
+      'G♯',
+      'A♯',
+    ]);
+    expect(whites.map((key) => key.x)).toEqual([
+      0, 16, 32, 48, 64, 80, 96, 112, 128, 144, 160, 176, 192, 208, 224,
+    ]);
     expect(whites.every((key) => key.y === 6 && key.width === 16 && key.height === 44)).toBe(true);
-    expect(blacks.map((key) => key.x)).toEqual([11, 27, 59, 75, 91]);
+    expect(blacks.map((key) => key.x)).toEqual([11, 27, 59, 75, 91, 123, 139, 171, 187, 203]);
     expect(blacks.every((key) => key.y === 6 && key.width === 10 && key.height === 28)).toBe(true);
     expect(whites.filter((key) => key.active).map((key) => key.name)).toEqual(['C', 'E', 'G']);
     expect(keys.filter((key) => key.root).map((key) => key.name)).toEqual(['C']);
     expect(blacks.every((key) => !key.active && !key.root)).toBe(true);
   });
 
-  it('highlights minor triads and black-key tonic chords', () => {
+  it('starts each keyboard on the chord root and highlights only three chord tones', () => {
     const dMinor = pianoKeyboardLayout(chordFor('C', 1));
+    expect(pianoKeyboardWidth(chordFor('C', 1))).toBe(240);
+    expect(dMinor.filter((key) => !key.black).map((key) => key.name)).toEqual([
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+      'C',
+      'D',
+    ]);
     expect(dMinor.filter((key) => key.active).map((key) => key.name)).toEqual(['D', 'F', 'A']);
     expect(dMinor.filter((key) => key.root).map((key) => key.name)).toEqual(['D']);
+    expect(dMinor.find((key) => key.x === 0)).toMatchObject({ name: 'D', root: true });
 
-    const fSharpMajor = pianoKeyboardLayout(chordFor('F#', 0));
+    const fSharpMajorChord = chordFor('F#', 0);
+    const fSharpMajor = pianoKeyboardLayout(fSharpMajorChord);
+    expect(pianoKeyboardWidth(fSharpMajorChord)).toBe(256);
+    expect(fSharpMajor).toHaveLength(27);
+    expect(fSharpMajor.filter((key) => !key.black)).toHaveLength(16);
+    expect(fSharpMajor.filter((key) => key.black)).toHaveLength(11);
+    expect(
+      fSharpMajor
+        .filter((key) => !key.black)
+        .map((key) => key.name)
+        .slice(0, 2),
+    ).toEqual(['F', 'G']);
     expect(fSharpMajor.filter((key) => key.active).map((key) => key.name)).toEqual([
-      'C♯',
       'F♯',
       'A♯',
+      'C♯',
     ]);
     expect(fSharpMajor.filter((key) => key.root).map((key) => key.name)).toEqual(['F♯']);
+    const leftmostActive = fSharpMajor
+      .filter((key) => key.active)
+      .reduce((left, key) => (key.x < left.x ? key : left));
+    expect(leftmostActive).toMatchObject({ name: 'F♯', black: true, root: true });
+
+    const bFlatMajor = pianoKeyboardLayout(chordFor('F', 3));
+    expect(pianoKeyboardWidth(chordFor('F', 3))).toBe(256);
+    expect(bFlatMajor.find((key) => !key.black)).toMatchObject({ name: 'A', active: false });
+    const bFlatLeftmostActive = bFlatMajor
+      .filter((key) => key.active)
+      .reduce((left, key) => (key.x < left.x ? key : left));
+    expect(bFlatLeftmostActive).toMatchObject({ name: 'A♯', black: true, root: true });
+  });
+
+  it('uses two-octave root-based keyboards and marks three notes for every diatonic triad', () => {
+    for (const keyId of KEY_IDS) {
+      for (const chord of majorKey(keyId).chords) {
+        const keys = pianoKeyboardLayout(chord);
+        const roots = keys.filter((key) => key.root);
+        expect(roots).toHaveLength(1);
+        expect(keys).toHaveLength(roots[0]!.black ? 27 : 25);
+        expect(keys.filter((key) => key.active)).toHaveLength(3);
+        const leftmostActive = keys
+          .filter((key) => key.active)
+          .reduce((left, key) => (key.x < left.x ? key : left));
+        expect(leftmostActive).toBe(roots[0]!);
+        expect(leftmostActive.root).toBe(true);
+        expect(leftmostActive.pitchClass).toBe(chord.root.pitchClass);
+        expect(
+          keys
+            .filter((key) => key.active)
+            .map((key) => key.pitchClass)
+            .sort((a, b) => a - b),
+        ).toEqual(chord.notes.map((note) => note.pitchClass).sort((a, b) => a - b));
+      }
+    }
   });
 });
 

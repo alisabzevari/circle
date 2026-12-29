@@ -98,8 +98,10 @@ test.describe('circle of fifths', () => {
     await expect(tonic.locator('.guitar-dot')).toHaveCount(3);
     await expect(tonic.locator('.guitar-open')).toHaveCount(2);
     await expect(tonic.locator('.guitar-muted')).toHaveCount(1);
-    await expect(tonic.locator('.piano-key')).toHaveCount(12);
+    await expect(tonic.locator('.piano-key')).toHaveCount(25);
     await expect(tonic.locator('.piano-key.active')).toHaveCount(3);
+    await expect(tonic.locator('.piano-key.root')).toHaveCount(1);
+    await expect(tonic.locator('.piano-svg')).toHaveAttribute('viewBox', '0 0 240 54');
     await expect(tonic.locator('figcaption')).toHaveText(['Notation', 'Guitar', 'Piano']);
     await expect(page).toHaveURL(/\/circle\/$/);
   });
@@ -140,7 +142,9 @@ test.describe('circle of fifths', () => {
     await expect(dMajor.locator('.guitar-dot')).toHaveCount(3);
     await expect(dMajor.locator('.guitar-open')).toHaveCount(1);
     await expect(dMajor.locator('.guitar-muted')).toHaveCount(2);
+    await expect(dMajor.locator('.piano-key')).toHaveCount(25);
     await expect(dMajor.locator('.piano-key.active')).toHaveCount(3);
+    await expect(dMajor.locator('.piano-key.root')).toHaveCount(1);
 
     await expect(page).toHaveURL(/\/circle\/\?key=D$/);
     await expect(page.locator('cotf-wheel g[data-key="D"]')).toHaveAttribute(
