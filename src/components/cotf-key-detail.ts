@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { slotForKey } from '../domain/circle';
-import { majorKey } from '../domain/keys';
+import { keyForMode } from '../domain/keys';
 import { formatPitch } from '../domain/pitch';
 import type { Chord, KeyId, Mode } from '../domain/types';
 import { signatureSummary } from '../presentation/format';
@@ -36,7 +36,7 @@ export class CotfKeyDetail extends LitElement {
 
   override render(): TemplateResult {
     const selectedKey = this.store.state.selectedKey;
-    const key = majorKey(selectedKey);
+    const key = keyForMode(selectedKey, this.store.state.mode);
     const isEnharmonic = slotForKey(selectedKey).majorKeys.length > 1;
     return html`
       <section class="panel" aria-labelledby="key-title">
@@ -108,7 +108,7 @@ export class CotfKeyDetail extends LitElement {
   }
 
   private signatureAriaLabel(): string {
-    const key = majorKey(this.store.state.selectedKey);
+    const key = keyForMode(this.store.state.selectedKey, this.store.state.mode);
     const summary = signatureSummary(key.signature).toLowerCase();
     const names = key.signature.accidentals.map(formatPitch).join(', ');
     return names
@@ -178,7 +178,7 @@ export class CotfKeyDetail extends LitElement {
       <div class="spelling" role="group" aria-label="Enharmonic spelling">
         ${SIXTH_SPELLINGS.map((id) => {
           const active = selectedKey === id;
-          const key = majorKey(id);
+          const key = keyForMode(id, this.store.state.mode);
           return html`
             <button
               type="button"

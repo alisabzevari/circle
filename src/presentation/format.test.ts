@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { majorKey } from '../domain/keys';
+import { majorKey, relativeMinor } from '../domain/keys';
 import { keyAriaLabel, signatureSummary } from './format';
 
 describe('signatureSummary', () => {
@@ -21,5 +21,12 @@ describe('keyAriaLabel', () => {
     expect(keyAriaLabel(majorKey('F'))).toBe('F major, 1 flat, relative D minor');
     expect(keyAriaLabel(majorKey('Gb'))).toBe('G♭ major, 6 flats, relative E♭ minor');
     expect(keyAriaLabel(majorKey('F#'))).toBe('F♯ major, 6 sharps, relative D♯ minor');
+  });
+
+  it('includes the short minor label in minor-mode accessible names', () => {
+    expect(keyAriaLabel(relativeMinor('C'))).toBe(
+      'Am (A minor), no sharps or flats, relative C major',
+    );
+    expect(keyAriaLabel(relativeMinor('Gb'))).toBe('E♭m (E♭ minor), 6 flats, relative G♭ major');
   });
 });

@@ -46,5 +46,15 @@ test.describe('accessibility', () => {
     await expect(detail(page).signatureAccidentals).toHaveCount(6);
 
     expect(await seriousViolations(page)).toEqual([]);
+
+    // The minor mode toggle and natural-minor chord diagrams are accessible too.
+    await page
+      .getByRole('group', { name: 'Scale mode' })
+      .getByRole('button', { name: 'Minor' })
+      .click();
+    await expectKey(page, 'E♭ minor', 'G♭ major');
+    await expect(detail(page).signatureAccidentals).toHaveCount(6);
+    await expect(detail(page).guitarDiagrams).toHaveCount(7);
+    expect(await seriousViolations(page)).toEqual([]);
   });
 });

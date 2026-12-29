@@ -33,27 +33,42 @@ describe('parsePreferences', () => {
   });
 
   it('keeps valid values and ignores legacy fields', () => {
-    expect(parsePreferences('{"selectedKey":"D"}')).toEqual({ selectedKey: 'D' });
+    expect(parsePreferences('{"selectedKey":"D"}')).toEqual({
+      selectedKey: 'D',
+      mode: 'major',
+    });
     expect(parsePreferences('{"selectedKey":"Gb","theme":"light"}')).toEqual({
       selectedKey: 'Gb',
+      mode: 'major',
     });
-    expect(parsePreferences('{"selectedKey":"F#","extra":true}')).toEqual({ selectedKey: 'F#' });
+    expect(parsePreferences('{"selectedKey":"F#","mode":"minor","extra":true}')).toEqual({
+      selectedKey: 'F#',
+      mode: 'minor',
+    });
     expect(parsePreferences('{"theme":"dark"}')).toEqual(DEFAULT_PREFERENCES);
   });
 
-  it('falls back when the key is invalid or not a string', () => {
+  it('falls back when the key or mode is invalid', () => {
     expect(parsePreferences('{"selectedKey":"H"}')).toEqual(DEFAULT_PREFERENCES);
     expect(parsePreferences('{"selectedKey":12}')).toEqual(DEFAULT_PREFERENCES);
     expect(parsePreferences('{"selectedKey":null}')).toEqual(DEFAULT_PREFERENCES);
+    expect(parsePreferences('{"selectedKey":"D","mode":"dorian"}')).toEqual({
+      selectedKey: 'D',
+      mode: 'major',
+    });
+    expect(parsePreferences('{"mode":"minor"}')).toEqual({
+      selectedKey: 'C',
+      mode: 'minor',
+    });
   });
 });
 
 describe('loadPreferences / savePreferences', () => {
   it('round-trips preferences through a storage', () => {
     const storage = memoryStorage();
-    savePreferences({ selectedKey: 'Eb' }, storage);
-    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe('{"selectedKey":"Eb"}');
-    expect(loadPreferences(storage)).toEqual({ selectedKey: 'Eb' });
+    savePreferences({ selectedKey: 'Eb', mode: 'minor' }, storage);
+    expect(storage.data.get(PREFS_STORAGE_KEY)).toBe('{"selectedKey":"Eb","mode":"minor"}');
+    expect(loadPreferences(storage)).toEqual({ selectedKey: 'Eb', mode: 'minor' });
   });
 
   it('returns defaults when there is no storage or it is empty', () => {
@@ -72,8 +87,8 @@ describe('loadPreferences / savePreferences', () => {
       },
     };
     expect(loadPreferences(failing)).toEqual(DEFAULT_PREFERENCES);
-    expect(() => savePreferences({ selectedKey: 'D' }, failing)).not.toThrow();
-    expect(() => savePreferences({ selectedKey: 'D' }, null)).not.toThrow();
-    expect(() => savePreferences({ selectedKey: 'D' })).not.toThrow();
+    expect(() => savePreferences({ selectedKey: 'D', mode: 'major' }, failing)).not.toThrow();
+    expect(() => savePreferences({ selectedKey: 'D', mode: 'major' }, null)).not.toThrow();
+    expect(() => savePreferences({ selectedKey: 'D', mode: 'major' })).not.toThrow();
   });
 });

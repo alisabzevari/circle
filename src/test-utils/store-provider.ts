@@ -6,6 +6,7 @@ import type { AppState } from '../state/types';
 
 export const TEST_INITIAL_STATE: AppState = {
   selectedKey: 'C',
+  mode: 'major',
   updateReady: false,
 };
 
@@ -37,7 +38,7 @@ export function createTestStore(
 ): AppStore {
   return new AppStore(
     { ...TEST_INITIAL_STATE, ...state },
-    { persist: () => undefined, writeKey: () => undefined, ...deps },
+    { persist: () => undefined, writeUrl: () => undefined, ...deps },
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_FIFTHS, KEY_IDS, isKeyId, majorKey, relativeMinor } from './keys';
+import { KEY_FIFTHS, KEY_IDS, isKeyId, keyForMode, majorKey, relativeMinor } from './keys';
 import { formatPitch } from './pitch';
 import type { Pitch } from './types';
 
@@ -182,6 +182,15 @@ describe('majorKey', () => {
     expect(names(chords[4]!.notes)).toEqual(['C♯', 'E♯', 'G♯']);
     expect(names(chords[6]!.notes)).toEqual(['E♯', 'G♯', 'B']);
     expect(chords[6]!.romanNumeral).toBe('vii°');
+  });
+});
+
+describe('keyForMode', () => {
+  it('returns the major key or its relative minor for the requested mode', () => {
+    for (const id of KEY_IDS) {
+      expect(keyForMode(id, 'major')).toBe(majorKey(id));
+      expect(keyForMode(id, 'minor')).toBe(relativeMinor(id));
+    }
   });
 });
 

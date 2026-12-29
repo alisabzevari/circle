@@ -107,7 +107,7 @@ test.describe('PWA', () => {
     await context.setOffline(true);
     try {
       await page.reload({ waitUntil: 'load' });
-      await expect(page.locator('cotf-wheel g.major')).toHaveCount(12);
+      await expect(page.locator('cotf-wheel g.outer-key')).toHaveCount(12);
       await expectKey(page, 'C major', 'A minor');
 
       // Still fully interactive offline: select D major...
@@ -118,7 +118,7 @@ test.describe('PWA', () => {
 
       // ...and a second offline reload keeps the selection and remains interactive.
       await page.reload({ waitUntil: 'load' });
-      await expect(page.locator('cotf-wheel g.major')).toHaveCount(12);
+      await expect(page.locator('cotf-wheel g.outer-key')).toHaveCount(12);
       await expectKey(page, 'D major', 'B minor');
       await expect(page).toHaveURL(/\/circle\/\?key=D$/);
 
@@ -132,10 +132,17 @@ test.describe('PWA', () => {
       await expect(detail(page).pianoKeyboards).toHaveCount(7);
       await expect(detail(page).signatureAccidentals).toHaveCount(3);
 
-      // The enharmonic toggle also works offline.
+      // The enharmonic and major/minor toggles also work offline.
       await page.goto('/circle/?key=Gb');
       await expectKey(page, 'G♭ major', 'E♭ minor');
       await expect(detail(page).signatureAccidentals).toHaveCount(6);
+      await page
+        .getByRole('group', { name: 'Scale mode' })
+        .getByRole('button', { name: 'Minor' })
+        .click();
+      await expectKey(page, 'E♭ minor', 'G♭ major');
+      await expect(detail(page).signatureAccidentals).toHaveCount(6);
+      await expect(page).toHaveURL(/\/circle\/\?key=Gb&mode=minor$/);
     } finally {
       await context.setOffline(false);
     }

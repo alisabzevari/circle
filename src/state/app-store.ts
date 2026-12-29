@@ -1,30 +1,31 @@
 import { enharmonicPartner } from '../domain/circle';
 import { isKeyId } from '../domain/keys';
-import type { KeyId } from '../domain/types';
+import type { KeyId, Mode } from '../domain/types';
 import { loadPreferences, savePreferences } from './persistence';
 import type { AppState, Preferences } from './types';
-import { readKeyFromSearch, writeKeyToUrl } from './url-state';
+import { readKeyFromSearch, readModeFromSearch, writeStateToUrl } from './url-state';
 
 export interface StoreDependencies {
   persist: (prefs: Preferences) => void;
-  writeKey: (key: KeyId) => void;
+  writeUrl: (key: KeyId, mode: Mode) => void;
 }
 
 const DEFAULT_DEPENDENCIES: StoreDependencies = {
   persist: (prefs) => savePreferences(prefs),
-  writeKey: (key) => {
+  writeUrl: (key, mode) => {
     if (typeof window === 'undefined') return;
-    writeKeyToUrl(key);
+    writeStateToUrl(key, mode);
   },
 };
 
-/** Resolve the boot state: URL key first, then stored preferences, then defaults. */
+/** Resolve the boot state: URL key/mode first, then stored preferences, then defaults. */
 export function loadInitialState(
   search: string = typeof location === 'undefined' ? '' : location.search,
   prefs: Preferences = loadPreferences(),
 ): AppState {
   return {
     selectedKey: readKeyFromSearch(search) ?? prefs.selectedKey,
+    mode: readModeFromSearch(search) ?? prefs.mode,
     updateReady: false,
   };
 }
@@ -59,7 +60,16 @@ export class AppStore {
     if (!isKeyId(key) || key === this.state.selectedKey) return;
     this.state = { ...this.state, selectedKey: key };
     this.deps.persist(this.preferences());
-    this.deps.writeKey(key);
+    this.deps.writeUrl(key, this.state.mode);
+    this.emit();
+  }
+
+  /** Switch between showing major keys/scales and their relative natural minors. */
+  setMode(mode: Mode): void {
+    if (mode === this.state.mode) return;
+    this.state = { ...this.state, mode };
+    this.deps.persist(this.preferences());
+    this.deps.writeUrl(this.state.selectedKey, mode);
     this.emit();
   }
 
@@ -92,7 +102,7 @@ export class AppStore {
   }
 
   private preferences(): Preferences {
-    return { selectedKey: this.state.selectedKey };
+    return { selectedKey: this.state.selectedKey, mode: this.state.mode };
   }
 
   private emit(): void {

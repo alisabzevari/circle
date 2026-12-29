@@ -10,17 +10,17 @@ test.describe('circle of fifths', () => {
     const wheel = page.locator('cotf-wheel');
     await expect(wheel.getByRole('group', { name: 'Circle of fifths' })).toBeVisible();
 
-    const majors = wheel.locator('g.major');
-    const minors = wheel.locator('g.minor');
+    const majors = wheel.locator('g.outer-key');
+    const minors = wheel.locator('g.inner-key');
     await expect(majors).toHaveCount(12);
     await expect(minors).toHaveCount(12);
-    await expect(wheel.locator('g.major[role="button"]')).toHaveCount(12);
-    await expect(wheel.locator('g.major[aria-pressed="true"]')).toHaveCount(1);
+    await expect(wheel.locator('g.outer-key[role="button"]')).toHaveCount(12);
+    await expect(wheel.locator('g.outer-key[aria-pressed="true"]')).toHaveCount(1);
     await expect(wheel.locator('g[data-key="C"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(wheel.locator('g[data-key="C"]')).toHaveAttribute('tabindex', '0');
     await expect(wheel.locator('g[data-key="G"]')).toHaveAttribute('tabindex', '-1');
 
-    await expect(wheel.locator('.major-label')).toHaveText([
+    await expect(wheel.locator('.outer-label')).toHaveText([
       'C',
       'G',
       'D',
@@ -34,7 +34,7 @@ test.describe('circle of fifths', () => {
       'B♭',
       'F',
     ]);
-    await expect(wheel.locator('.minor-label')).toHaveText([
+    await expect(wheel.locator('.inner-label')).toHaveText([
       'Am',
       'Em',
       'Bm',
@@ -49,7 +49,7 @@ test.describe('circle of fifths', () => {
       'Dm',
     ]);
     // The minor ring is decorative for assistive tech: only 12 buttons are exposed on the wheel.
-    await expect(wheel.locator('.minor-ring')).toHaveAttribute('aria-hidden', 'true');
+    await expect(wheel.locator('.inner-ring')).toHaveAttribute('aria-hidden', 'true');
 
     await expect(wheel.locator('.hub-tonic')).toHaveText('C');
     await expect(wheel.locator('.hub-relative')).toHaveText('rel. A minor');
@@ -124,14 +124,94 @@ test.describe('circle of fifths', () => {
     await expect(page.locator('cotf-wheel .hub-relative')).toHaveText('rel. B minor');
 
     // Only the relative minor wedge is highlighted.
-    await expect(page.locator('cotf-wheel g.minor.related .minor-label')).toHaveText('Bm');
-    await expect(page.locator('cotf-wheel g.minor.related')).toHaveCount(1);
+    await expect(page.locator('cotf-wheel g.inner-key.related .inner-label')).toHaveText('Bm');
+    await expect(page.locator('cotf-wheel g.inner-key.related')).toHaveCount(1);
 
     // Selection survives a reload via localStorage.
     await page.reload();
-    await expect(page.locator('cotf-wheel g.major')).toHaveCount(12);
+    await expect(page.locator('cotf-wheel g.outer-key')).toHaveCount(12);
     await expectKey(page, 'D major', 'B minor');
     await expect(page).toHaveURL(/\/circle\/\?key=D$/);
+  });
+
+  test('the header toggle switches between major and relative minor scales', async ({ page }) => {
+    await openApp(page);
+
+    const modeGroup = page.getByRole('group', { name: 'Scale mode' });
+    const majorButton = modeGroup.getByRole('button', { name: 'Major' });
+    const minorButton = modeGroup.getByRole('button', { name: 'Minor' });
+    await expect(majorButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(minorButton).toHaveAttribute('aria-pressed', 'false');
+
+    await minorButton.click();
+
+    await expectKey(page, 'A minor', 'C major');
+    await expect(page).toHaveURL(/\/circle\/\?key=C&mode=minor$/);
+    await expect(majorButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(minorButton).toHaveAttribute('aria-pressed', 'true');
+
+    const wheel = page.locator('cotf-wheel');
+    await expect(wheel.locator('svg')).toHaveClass(/mode-minor/);
+    await expect(wheel.locator('.outer-label')).toHaveText([
+      'Am',
+      'Em',
+      'Bm',
+      'F♯m',
+      'C♯m',
+      'G♯m',
+      'D♯m',
+      'B♭m',
+      'Fm',
+      'Cm',
+      'Gm',
+      'Dm',
+    ]);
+    await expect(wheel.locator('.inner-label')).toHaveText([
+      'C',
+      'G',
+      'D',
+      'A',
+      'E',
+      'B',
+      'F♯',
+      'D♭',
+      'A♭',
+      'E♭',
+      'B♭',
+      'F',
+    ]);
+    await expect(wheel.locator('g[data-key="C"]')).toHaveAttribute(
+      'aria-label',
+      'Am (A minor), no sharps or flats, relative C major',
+    );
+    await expect(wheel.locator('.hub-tonic')).toHaveText('A');
+    await expect(wheel.locator('.hub-mode')).toHaveText('minor');
+    await expect(wheel.locator('.hub-relative')).toHaveText('rel. C major');
+
+    await expect(detail(page).signature).toHaveText('No sharps or flats');
+    await expect(detail(page).scale).toHaveText(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+    await expect(detail(page).chords).toHaveCount(7);
+    await expect(detail(page).chords.nth(0)).toHaveText(/i\s*A minor\s*A C E/);
+    await expect(detail(page).chords.nth(1)).toHaveText(/ii°\s*B diminished\s*B D F/);
+
+    // Selecting a wheel segment in minor mode selects its relative minor key.
+    await wheel.getByRole('button', { name: /^Bm \(B minor\), 2 sharps/ }).click();
+    await expectKey(page, 'B minor', 'D major');
+    await expect(page).toHaveURL(/\/circle\/\?key=D&mode=minor$/);
+    await expect(detail(page).signature).toHaveText('2 sharps');
+    await expect(detail(page).scale).toHaveText(['B', 'C♯', 'D', 'E', 'F♯', 'G', 'A']);
+
+    // Mode and key survive a reload via the URL and localStorage.
+    await page.reload();
+    await expect(wheel.locator('svg')).toHaveClass(/mode-minor/);
+    await expectKey(page, 'B minor', 'D major');
+    await expect(page).toHaveURL(/\/circle\/\?key=D&mode=minor$/);
+
+    // Switching back returns to the major key for the same slot and drops ?mode.
+    await majorButton.click();
+    await expectKey(page, 'D major', 'B minor');
+    await expect(page).toHaveURL(/\/circle\/\?key=D$/);
+    await expect(detail(page).scale).toHaveText(['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯']);
   });
 
   test('keyboard-only navigation: Tab reaches the wheel, arrows select, Home/End jump', async ({
@@ -187,8 +267,8 @@ test.describe('circle of fifths', () => {
     await expect(page).toHaveURL(/\/circle\/\?key=F%23$/);
     await expect(detail(page).chips).toHaveText(['F♯', 'C♯', 'G♯', 'D♯', 'A♯', 'E♯']);
     await expect(detail(page).scale).toHaveText(['F♯', 'G♯', 'A♯', 'B', 'C♯', 'D♯', 'E♯']);
-    await expect(page.locator('cotf-wheel .major-label').nth(6)).toHaveText('F♯');
-    await expect(page.locator('cotf-wheel .minor-label').nth(6)).toHaveText('D♯m');
+    await expect(page.locator('cotf-wheel .outer-label').nth(6)).toHaveText('F♯');
+    await expect(page.locator('cotf-wheel .inner-label').nth(6)).toHaveText('D♯m');
 
     const spelling = detail(page).spellingGroup;
     await expect(spelling).toBeVisible();
@@ -206,8 +286,8 @@ test.describe('circle of fifths', () => {
     const cFlatMajor = detail(page).chords.nth(3);
     await expect(cFlatMajor.locator('.staff-ledger')).toHaveCount(1);
     await expect(cFlatMajor.locator('.staff-accidental')).toHaveText(['♭', '♭', '♭']);
-    await expect(page.locator('cotf-wheel .major-label').nth(6)).toHaveText('G♭');
-    await expect(page.locator('cotf-wheel .minor-label').nth(6)).toHaveText('E♭m');
+    await expect(page.locator('cotf-wheel .outer-label').nth(6)).toHaveText('G♭');
+    await expect(page.locator('cotf-wheel .inner-label').nth(6)).toHaveText('E♭m');
     await expect(page.locator('cotf-wheel .hub-tonic')).toHaveText('G♭');
     await expect(page.locator('cotf-wheel .hub-relative')).toHaveText('rel. E♭ minor');
     await expect(page.locator('cotf-wheel g[data-key="Gb"]')).toHaveAttribute(
@@ -223,12 +303,12 @@ test.describe('circle of fifths', () => {
     await spelling.getByRole('button', { name: 'F♯ major' }).click();
     await expectKey(page, 'F♯ major', 'D♯ minor');
     await expect(page).toHaveURL(/\/circle\/\?key=F%23$/);
-    await expect(page.locator('cotf-wheel .major-label').nth(6)).toHaveText('F♯');
+    await expect(page.locator('cotf-wheel .outer-label').nth(6)).toHaveText('F♯');
 
     // Deep-linking the flat spelling survives a reload, and the wheel remembers it when
     // navigating away and back with the keyboard.
     await page.goto('/circle/?key=Gb');
-    await expect(page.locator('cotf-wheel g.major')).toHaveCount(12);
+    await expect(page.locator('cotf-wheel g.outer-key')).toHaveCount(12);
     await expectKey(page, 'G♭ major', 'E♭ minor');
     await page.locator('cotf-wheel g[data-key="Gb"]').focus();
     await page.keyboard.press('ArrowRight');
@@ -241,7 +321,7 @@ test.describe('circle of fifths', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.locator('cotf-wheel .major-label').nth(6)).toHaveText('G♭');
+    await expect(page.locator('cotf-wheel .outer-label').nth(6)).toHaveText('G♭');
     await expect(page).toHaveURL(/\/circle\/\?key=Gb$/);
   });
 
@@ -304,6 +384,23 @@ test.describe('deep links and layout', () => {
     );
     await expect(page.locator('cotf-wheel .hub-tonic')).toHaveText('A');
     await expect(page).toHaveURL(/\/circle\/\?key=A$/);
+  });
+
+  test('a valid ?key=A&mode=minor deep link selects F♯ minor', async ({ page }) => {
+    await openApp(page, '?key=A&mode=minor');
+
+    await expectKey(page, 'F♯ minor', 'A major');
+    await expect(detail(page).scale).toHaveText(['F♯', 'G♯', 'A', 'B', 'C♯', 'D', 'E']);
+    await expect(page.locator('cotf-wheel svg')).toHaveClass(/mode-minor/);
+    await expect(page.locator('cotf-wheel g[data-key="A"]')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('cotf-wheel g[data-key="A"]')).toHaveAttribute(
+      'aria-label',
+      'F♯m (F♯ minor), 3 sharps, relative A major',
+    );
+    await expect(page).toHaveURL(/\/circle\/\?key=A&mode=minor$/);
   });
 
   test('an invalid ?key=H falls back safely to C major', async ({ page }) => {

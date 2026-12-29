@@ -1,8 +1,9 @@
-import type { KeyId } from '../domain/types';
+import type { KeyId, Mode } from '../domain/types';
 
 /** The slice of state persisted to local storage. */
 export interface Preferences {
   readonly selectedKey: KeyId;
+  readonly mode: Mode;
 }
 
 export interface AppState extends Preferences {
@@ -12,4 +13,5 @@ export interface AppState extends Preferences {
 
 export const DEFAULT_PREFERENCES: Preferences = {
   selectedKey: 'C',
+  mode: 'major',
 };

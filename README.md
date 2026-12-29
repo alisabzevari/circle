@@ -4,16 +4,20 @@ An installable, offline-first circle-of-fifths PWA for learning music theory.
 
 **Live app:** <https://alisabzevari.github.io/circle/>
 
-Pick a major key on the wheel to see its key signature on a treble staff, scale and all seven
-diatonic chords — each with staff notation, a guitar chord diagram and highlighted piano keys. The
-relative minor follows the selection, the enharmonic slot toggles between F♯ and G♭, and the whole
-app keeps working without a network connection after the first visit.
+Pick a major or relative minor key on the wheel — switch between the two with the Major/Minor
+toggle in the header — to see its key signature on a treble staff, scale and all seven diatonic
+chords, each with staff notation, a guitar chord diagram and highlighted piano keys. The relative
+key follows the selection, the enharmonic slot toggles between F♯ and G♭, and the whole app keeps
+working without a network connection after the first visit.
 
 ## Highlights
 
-- **Interactive SVG wheel** — 12 major keys outer ring, 12 relative minors inner ring, with the
-  sharp side in warm amber and the flat side in cool blue.
-- **Complete detail panel** — key name, relative minor, key signature drawn on a treble staff with
+- **Interactive SVG wheel** — 12 major keys and 12 relative minors arranged on outer and inner
+  rings, with the sharp side in warm amber and the flat side in cool blue.
+- **Major / Minor toggle** — the segmented control in the header switches the outer ring, hub and
+  detail panel between major keys and their relative natural minors (scales, key signatures and
+  diatonic chords all follow).
+- **Complete detail panel** — key name, relative key, key signature drawn on a treble staff with
   the accidentals listed in order, and the seven-note scale.
 - **Diatonic chords with three visual aids** — every triad shows roman numeral, quality and spelled
   notes plus compact treble-staff notation, a guitar chord diagram and a one-octave piano keyboard
@@ -23,8 +27,8 @@ app keeps working without a network connection after the first visit.
 - **Keyboard and screen-reader friendly** — the wheel is a single tab stop with roving focus
   (arrows, Home, End, Enter/Space); selection follows focus; the panel announces key changes and
   every diagram has a descriptive label.
-- **Deep links and persistence** — `?key=D` selects a key on load; otherwise the last selection
-  comes from `localStorage`, falling back to C major.
+- **Deep links and persistence** — `?key=D` and `?mode=minor` select a key and mode on load;
+  otherwise the last selection comes from `localStorage`, falling back to C major.
 - **Installable PWA** — web manifest, icons, precached app shell and fonts via Workbox, an install
   button when the browser offers one, and an update prompt when a new version is waiting.
 - **Dark-only interface** — one polished dark theme with `color-scheme: dark`; there is no light
@@ -82,13 +86,16 @@ npx playwright install chromium
   Node. `src/domain/**` and `src/presentation/**` are enforced at 100% statements, branches,
   functions and lines.
 - **Component tests** (`src/components/*.test.ts`) run in real Chromium via Vitest browser mode:
-  wheel rendering and keyboard navigation, enharmonic toggle, detail panel (including key-signature
-  staff and chord staff/guitar/piano visuals), update prompt, install button and app shell wiring.
+  wheel rendering and keyboard navigation, major/minor and enharmonic toggles, detail panel
+  (including key-signature staff and chord staff/guitar/piano visuals), update prompt, install
+  button and app shell wiring.
 - **E2E tests** (`tests/e2e/`) drive the production build served by `vite preview`:
   - cold load and theory content for C, D major and other keys, including staff notation, guitar
     diagrams and piano keys for every diatonic chord;
   - click, keyboard-only, deep-link and invalid-query flows;
   - F♯ ↔ G♭ spelling across wheel, panel, URL and diagrams;
+  - major ↔ minor switching across the header control, wheel, panel, URL, persistence and
+    `?mode=minor` deep links;
   - dark-only rendering with persisted preferences and no theme selector, even when the OS prefers
     light;
   - offline reload and interaction after service-worker activation (including a second offline

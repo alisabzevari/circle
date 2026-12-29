@@ -125,3 +125,8 @@ export function majorKey(id: KeyId): KeyInfo {
 export function relativeMinor(id: KeyId): KeyInfo {
   return cachedBuild(id, 'minor');
 }
+
+/** Key for a circle slot id in the requested mode (the major key or its relative minor). */
+export function keyForMode(id: KeyId, mode: Mode): KeyInfo {
+  return mode === 'major' ? majorKey(id) : relativeMinor(id);
+}

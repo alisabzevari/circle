@@ -1,7 +1,7 @@
 import { LitElement, css, html, svg, type TemplateResult } from 'lit';
 import { CIRCLE_SLOTS, slotForKey } from '../domain/circle';
-import { majorKey, relativeMinor } from '../domain/keys';
-import type { CircleSlot, KeyId, KeyInfo } from '../domain/types';
+import { keyForMode } from '../domain/keys';
+import type { CircleSlot, KeyId, KeyInfo, Mode } from '../domain/types';
 import { keyAriaLabel } from '../presentation/format';
 import {
   WHEEL,
@@ -101,32 +101,35 @@ export class CotfWheel extends LitElement {
 
   override render(): TemplateResult {
     const selectedKey = this.store.state.selectedKey;
+    const mode = this.store.state.mode;
     const selectedSlot = slotForKey(selectedKey).index;
     const useFlatSpelling = selectedKey === 'Gb';
-    const selected = majorKey(selectedKey);
+    const selected = keyForMode(selectedKey, mode);
     return html`
       <svg
-        class="wheel"
+        class="wheel mode-${mode}"
         viewBox="0 0 ${WHEEL.size} ${WHEEL.size}"
         role="group"
         aria-label="Circle of fifths"
         @keydown=${this.onKeyDown}
       >
         <circle class="orbit" cx=${WHEEL.center} cy=${WHEEL.center} r=${WHEEL.orbitRadius}></circle>
-        <g class="minor-ring" aria-hidden="true">
+        <g class="inner-ring" aria-hidden="true">
           ${SLOT_GEOMETRY.map((geometry) =>
-            this.renderMinor(
+            this.renderInnerKey(
               geometry,
               geometry.slot.index === selectedSlot,
               useFlatSpelling && geometry.slot.majorKeys.length > 1,
+              mode,
             ),
           )}
         </g>
         ${SLOT_GEOMETRY.map((geometry) =>
-          this.renderMajor(
+          this.renderOuterKey(
             geometry,
             geometry.slot.index === selectedSlot,
             useFlatSpelling && geometry.slot.majorKeys.length > 1,
+            mode,
           ),
         )}
         ${this.renderHub(selected)}
@@ -134,53 +137,58 @@ export class CotfWheel extends LitElement {
     `;
   }
 
-  private renderMajor(
+  private renderOuterKey(
     geometry: SlotGeometry,
     selected: boolean,
     flatSpelling: boolean,
+    mode: Mode,
   ): TemplateResult {
-    const keyId = flatSpelling ? 'Gb' : geometry.slot.defaultMajorKey;
-    const info = majorKey(keyId);
+    const keyId: KeyId = flatSpelling ? 'Gb' : geometry.slot.defaultMajorKey;
+    const info = keyForMode(keyId, mode);
     return svg`
       <g
-        class="major ${selected ? 'selected' : ''}"
+        class="outer-key ${selected ? 'selected' : ''}"
         role="button"
         tabindex=${selected ? '0' : '-1'}
         aria-pressed=${selected ? 'true' : 'false'}
         aria-label=${keyAriaLabel(info)}
         data-slot=${geometry.slot.index}
         data-key=${keyId}
+        data-quality=${mode}
         @click=${() => this.selectSlot(geometry.slot.index)}
       >
         <path class="wedge" d=${geometry.majorPath}></path>
         <text
-          class="label major-label"
+          class="label outer-label"
           transform=${labelTransform(geometry.majorLabel)}
           text-anchor="middle"
           dominant-baseline="central"
         >
-          ${pitchSvg(info.tonic)}
+          ${pitchSvg(info.tonic)}${mode === 'minor' ? 'm' : ''}
         </text>
       </g>
     `;
   }
 
-  private renderMinor(
+  private renderInnerKey(
     geometry: SlotGeometry,
     related: boolean,
     flatSpelling: boolean,
+    mode: Mode,
   ): TemplateResult {
     const keyId: KeyId = flatSpelling ? 'Gb' : geometry.slot.defaultMajorKey;
+    const relativeMode: Mode = mode === 'major' ? 'minor' : 'major';
+    const info = keyForMode(keyId, relativeMode);
     return svg`
-      <g class="minor ${related ? 'related' : ''}">
+      <g class="inner-key ${related ? 'related' : ''}">
         <path class="wedge" d=${geometry.minorPath}></path>
         <text
-          class="label minor-label"
+          class="label inner-label"
           transform=${labelTransform(geometry.minorLabel)}
           text-anchor="middle"
           dominant-baseline="central"
         >
-          ${pitchSvg(relativeMinor(keyId).tonic)}m
+          ${pitchSvg(info.tonic)}${relativeMode === 'minor' ? 'm' : ''}
         </text>
       </g>
     `;
@@ -243,67 +251,104 @@ export class CotfWheel extends LitElement {
         stroke-linejoin: round;
       }
 
-      .minor {
+      .inner-ring {
         pointer-events: none;
       }
 
-      .minor .wedge {
+      .inner-key .wedge {
         fill: var(--wedge-minor);
       }
 
-      .minor .label {
+      .mode-minor .inner-key .wedge {
+        fill: var(--wedge-major);
+      }
+
+      .inner-key .label {
         fill: var(--text-muted);
         font-size: 17px;
         font-weight: 560;
         letter-spacing: 0.01em;
       }
 
-      .minor.related .wedge {
+      .inner-key.related .wedge {
         fill: var(--cool);
         stroke: transparent;
       }
 
-      .minor.related .label {
+      .inner-key.related .label {
         fill: var(--on-cool);
         font-weight: 680;
       }
 
-      .major {
+      .mode-minor .inner-key.related .wedge {
+        fill: var(--accent);
+      }
+
+      .mode-minor .inner-key.related .label {
+        fill: var(--on-accent);
+      }
+
+      .outer-key {
         cursor: pointer;
         outline: none;
       }
 
-      .major .wedge {
+      .outer-key .wedge {
         fill: var(--wedge-major);
       }
 
-      .major:hover .wedge {
+      .outer-key:hover .wedge {
         fill: var(--wedge-major-hover);
       }
 
-      .major .label {
+      .outer-key .label {
         fill: var(--text);
         font-size: 32px;
         font-weight: 660;
         letter-spacing: -0.01em;
       }
 
-      .major.selected .wedge {
+      .mode-minor .outer-key .wedge {
+        fill: var(--wedge-minor);
+      }
+
+      .mode-minor .outer-key:hover .wedge {
+        fill: color-mix(in srgb, var(--wedge-minor) 72%, var(--cool));
+      }
+
+      .mode-minor .outer-key .label {
+        font-size: 29px;
+      }
+
+      .outer-key.selected .wedge {
         fill: var(--accent);
         stroke: transparent;
         filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--accent) 40%, transparent));
       }
 
-      .major.selected:hover .wedge {
+      .mode-minor .outer-key.selected .wedge {
+        fill: var(--cool);
+        filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--cool) 40%, transparent));
+      }
+
+      .outer-key.selected:hover .wedge {
         fill: var(--accent);
       }
 
-      .major.selected .label {
+      .mode-minor .outer-key.selected:hover .wedge {
+        fill: var(--cool);
+      }
+
+      .outer-key.selected .label {
         fill: var(--on-accent);
         font-weight: 750;
       }
 
-      .major:focus-visible .wedge {
+      .mode-minor .outer-key.selected .label {
+        fill: var(--on-cool);
+      }
+
+      .outer-key:focus-visible .wedge {
         stroke: var(--focus);
         stroke-width: 3.5;
       }

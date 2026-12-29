@@ -6,7 +6,7 @@ export const APP_PATH = '/circle/';
 export async function openApp(page: Page, query = ''): Promise<void> {
   await page.goto(`${APP_PATH}${query}`);
   await expect(page.locator('cotf-wheel')).toBeVisible();
-  await expect(page.locator('cotf-wheel g.major')).toHaveCount(12);
+  await expect(page.locator('cotf-wheel g.outer-key')).toHaveCount(12);
 }
 
 export function detail(page: Page) {

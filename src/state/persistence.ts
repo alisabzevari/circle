@@ -1,5 +1,5 @@
 import { isKeyId } from '../domain/keys';
-import type { KeyId } from '../domain/types';
+import type { KeyId, Mode } from '../domain/types';
 import { DEFAULT_PREFERENCES, type Preferences } from './types';
 
 export const PREFS_STORAGE_KEY = 'circle:prefs:v1';
@@ -28,7 +28,9 @@ export function parsePreferences(raw: string | null): Preferences {
       typeof record.selectedKey === 'string' && isKeyId(record.selectedKey)
         ? (record.selectedKey as KeyId)
         : DEFAULT_PREFERENCES.selectedKey;
-    return { selectedKey };
+    const mode: Mode =
+      record.mode === 'major' || record.mode === 'minor' ? record.mode : DEFAULT_PREFERENCES.mode;
+    return { selectedKey, mode };
   } catch {
     return { ...DEFAULT_PREFERENCES };
   }

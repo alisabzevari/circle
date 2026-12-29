@@ -1,6 +1,6 @@
 import { ContextConsumer } from '@lit/context';
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
-import type { KeyId } from '../domain/types';
+import type { KeyId, Mode } from '../domain/types';
 import type { AppStore } from './app-store';
 import { appStateContext } from './context';
 import type { AppState } from './types';
@@ -44,6 +44,10 @@ export class StoreController implements ReactiveController {
 
   selectKey(key: KeyId): void {
     this.requireStore().selectKey(key);
+  }
+
+  setMode(mode: Mode): void {
+    this.requireStore().setMode(mode);
   }
 
   toggleEnharmonic(): void {

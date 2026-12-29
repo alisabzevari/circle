@@ -226,6 +226,83 @@ describe('cotf-key-detail', () => {
     expect(texts(detail, '.signature-summary')).toEqual(['6 sharps']);
   });
 
+  it('shows the relative natural minor scale, signature and chords in minor mode', async () => {
+    const detail = await mountDetail({ state: { mode: 'minor' } });
+
+    expect(normalize(detail.renderRoot.querySelector('.title')?.textContent)).toBe('A minor');
+    expect(normalize(detail.renderRoot.querySelector('.relative-chip')?.textContent)).toBe(
+      'relative C major',
+    );
+    expect(texts(detail, '.signature-summary')).toEqual(['No sharps or flats']);
+    expect(texts(detail, '.note-name')).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+    expect(texts(detail, '.roman')).toEqual(['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII']);
+    expect(chordRows(detail)).toEqual([
+      'i | A minor | A C E',
+      'ii° | B diminished | B D F',
+      'III | C major | C E G',
+      'iv | D minor | D F A',
+      'v | E minor | E G B',
+      'VI | F major | F A C',
+      'VII | G major | G B D',
+    ]);
+    expect(detail.renderRoot.querySelector('.signature-staff')?.getAttribute('aria-label')).toBe(
+      'Key signature on a treble staff: no sharps or flats',
+    );
+  });
+
+  it('updates the detail panel when switching major and minor modes', async () => {
+    const detail = await mountDetail({ state: { selectedKey: 'D' } });
+
+    mounted!.store.setMode('minor');
+    await settle(detail);
+    expect(normalize(detail.renderRoot.querySelector('.title')?.textContent)).toBe('B minor');
+    expect(normalize(detail.renderRoot.querySelector('.relative-chip')?.textContent)).toBe(
+      'relative D major',
+    );
+    expect(texts(detail, '.signature-summary')).toEqual(['2 sharps']);
+    expect(texts(detail, '.chip')).toEqual(['F♯', 'C♯']);
+    expect(texts(detail, '.note-name')).toEqual(['B', 'C♯', 'D', 'E', 'F♯', 'G', 'A']);
+    expect(chordRows(detail)[0]).toBe('i | B minor | B D F♯');
+
+    mounted!.store.setMode('major');
+    await settle(detail);
+    expect(normalize(detail.renderRoot.querySelector('.title')?.textContent)).toBe('D major');
+    expect(texts(detail, '.note-name')).toEqual(['D', 'E', 'F♯', 'G', 'A', 'B', 'C♯']);
+  });
+
+  it('offers the enharmonic spelling of the relative minor in minor mode', async () => {
+    const detail = await mountDetail({ state: { selectedKey: 'F#', mode: 'minor' } });
+
+    expect(normalize(detail.renderRoot.querySelector('.title')?.textContent)).toBe('D♯ minor');
+    expect(normalize(detail.renderRoot.querySelector('.relative-chip')?.textContent)).toBe(
+      'relative F♯ major',
+    );
+    const buttons = (): HTMLButtonElement[] => [
+      ...detail.renderRoot.querySelectorAll<HTMLButtonElement>('.spelling-option'),
+    ];
+    expect(buttons().map((button) => normalize(button.textContent))).toEqual([
+      'D♯ minor',
+      'E♭ minor',
+    ]);
+    expect(buttons()[0]!.getAttribute('aria-pressed')).toBe('true');
+    expect(buttons()[1]!.getAttribute('aria-pressed')).toBe('false');
+    expect(texts(detail, '.note-name')).toEqual(['D♯', 'E♯', 'F♯', 'G♯', 'A♯', 'B', 'C♯']);
+
+    buttons()[1]!.click();
+    await settle(detail);
+
+    expect(mounted!.store.getState()).toMatchObject({ selectedKey: 'Gb', mode: 'minor' });
+    expect(normalize(detail.renderRoot.querySelector('.title')?.textContent)).toBe('E♭ minor');
+    expect(normalize(detail.renderRoot.querySelector('.relative-chip')?.textContent)).toBe(
+      'relative G♭ major',
+    );
+    expect(buttons()[0]!.getAttribute('aria-pressed')).toBe('false');
+    expect(buttons()[1]!.getAttribute('aria-pressed')).toBe('true');
+    expect(texts(detail, '.signature-summary')).toEqual(['6 flats']);
+    expect(texts(detail, '.note-name')).toEqual(['E♭', 'F', 'G♭', 'A♭', 'B♭', 'C♭', 'D♭']);
+    expect(chordRows(detail)[0]).toBe('i | E♭ minor | E♭ G♭ B♭');
+  });
+
   it('hides the enharmonic toggle for other keys and labels higher-fret guitar shapes', async () => {
     const detail = await mountDetail({ state: { selectedKey: 'Eb' } });
     expect(detail.renderRoot.querySelector('.spelling')).toBeNull();

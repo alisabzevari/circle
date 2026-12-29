@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildKeySearch,
+  buildStateSearch,
   readKeyFromSearch,
-  writeKeyToUrl,
+  readModeFromSearch,
+  writeStateToUrl,
   type HistoryLike,
   type LocationLike,
 } from './url-state';
@@ -24,16 +25,35 @@ describe('readKeyFromSearch', () => {
   });
 });
 
-describe('buildKeySearch', () => {
-  it('sets the key parameter and preserves other parameters', () => {
-    expect(buildKeySearch('', 'D')).toBe('?key=D');
-    expect(buildKeySearch('?foo=1', 'Gb')).toBe('?foo=1&key=Gb');
-    expect(buildKeySearch('?key=C', 'F#')).toBe('?key=F%23');
-    expect(buildKeySearch('?key=D', 'D')).toBe('?key=D');
+describe('readModeFromSearch', () => {
+  it('reads major or minor from the query string', () => {
+    expect(readModeFromSearch('?mode=minor')).toBe('minor');
+    expect(readModeFromSearch('?mode=major')).toBe('major');
+    expect(readModeFromSearch('?foo=1&mode=minor&bar=2')).toBe('minor');
+  });
+
+  it('returns null for missing or invalid modes', () => {
+    expect(readModeFromSearch('')).toBeNull();
+    expect(readModeFromSearch('?mode=')).toBeNull();
+    expect(readModeFromSearch('?mode=dorian')).toBeNull();
   });
 });
 
-describe('writeKeyToUrl', () => {
+describe('buildStateSearch', () => {
+  it('sets the key and omits the default major mode', () => {
+    expect(buildStateSearch('', 'D', 'major')).toBe('?key=D');
+    expect(buildStateSearch('?foo=1', 'Gb', 'major')).toBe('?foo=1&key=Gb');
+    expect(buildStateSearch('?key=C&mode=minor', 'F#', 'major')).toBe('?key=F%23');
+  });
+
+  it('adds mode=minor while preserving other parameters', () => {
+    expect(buildStateSearch('', 'C', 'minor')).toBe('?key=C&mode=minor');
+    expect(buildStateSearch('?foo=1', 'Eb', 'minor')).toBe('?foo=1&key=Eb&mode=minor');
+    expect(buildStateSearch('?key=D&mode=minor', 'D', 'minor')).toBe('?key=D&mode=minor');
+  });
+});
+
+describe('writeStateToUrl', () => {
   it('replaces the current history entry keeping pathname, other params and hash', () => {
     const calls: { data: unknown; url: string | undefined }[] = [];
     const location: LocationLike = {
@@ -48,12 +68,14 @@ describe('writeKeyToUrl', () => {
       },
     };
 
-    writeKeyToUrl('F#', location, history);
+    writeStateToUrl('F#', 'minor', location, history);
 
-    expect(calls).toEqual([{ data: { marker: true }, url: '/circle/?foo=1&key=F%23#top' }]);
+    expect(calls).toEqual([
+      { data: { marker: true }, url: '/circle/?foo=1&key=F%23&mode=minor#top' },
+    ]);
   });
 
-  it('drops the hash-free query when there is nothing else to keep', () => {
+  it('drops the mode parameter when switching back to major', () => {
     let written: string | undefined;
     const history: HistoryLike = {
       state: null,
@@ -61,7 +83,12 @@ describe('writeKeyToUrl', () => {
         written = String(url);
       },
     };
-    writeKeyToUrl('C', { pathname: '/circle/', search: '', hash: '' }, history);
+    writeStateToUrl(
+      'C',
+      'major',
+      { pathname: '/circle/', search: '?key=C&mode=minor', hash: '' },
+      history,
+    );
     expect(written).toBe('/circle/?key=C');
   });
 });

@@ -1,6 +1,7 @@
 import { LitElement, css, html, svg, type TemplateResult } from 'lit';
 import { shadowBase } from '../styles/shadow';
 import './app-install-button';
+import './mode-toggle';
 
 const BRAND_DOTS: readonly { cx: number; cy: number; tone: 'natural' | 'sharp' | 'flat' }[] = [
   { cx: 16, cy: 5, tone: 'natural' },
@@ -39,6 +40,7 @@ export class AppHeader extends LitElement {
             </span>
           </div>
           <div class="actions">
+            <mode-toggle></mode-toggle>
             <app-install-button></app-install-button>
           </div>
         </div>
