@@ -27,8 +27,8 @@ network connection after the first visit.
   key shows both start and octave fingers), plus right- and left-hand finger sequences for
   one-octave scale practice.
 - **Diatonic chords with three visual aids** — every triad shows roman numeral, quality and spelled
-  notes plus compact treble-staff notation, a guitar chord diagram and a two-octave piano keyboard
-  that starts on the chord root with its three notes highlighted.
+  notes plus compact treble-staff notation, a guitar chord diagram and a fixed C-to-C
+  two-octave piano keyboard with the three root-position chord notes highlighted from the root.
 - **Enharmonic toggle** — F♯ major / D♯ minor ↔ G♭ major / E♭ minor on slot 6, updating the wheel,
   panel, staff notation, chord diagrams, URL and hub colours together.
 - **Keyboard and screen-reader friendly** — the wheel is a single tab stop with roving focus

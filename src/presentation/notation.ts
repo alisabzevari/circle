@@ -294,7 +294,7 @@ const PIANO_WHITE_HEIGHT = 44;
 const PIANO_BLACK_WIDTH = 10;
 const PIANO_BLACK_HEIGHT = 28;
 const PIANO_WHITE_PITCH_CLASSES = [0, 2, 4, 5, 7, 9, 11] as const;
-/** Fifteen white keys (two octaves, root to root) for a white-key root. */
+/** Fifteen white keys (two octaves, C to C). */
 export const PIANO_WIDTH = 15 * PIANO_WHITE_WIDTH;
 const PIANO_KEY_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'] as const;
 const PIANO_BLACK_PITCH_CLASSES: readonly boolean[] = [
@@ -331,40 +331,34 @@ export interface PianoKeyLayout {
   readonly height: number;
 }
 
-/** Width of the chord keyboard: black-key roots include a leading neighbouring white key. */
-export function pianoKeyboardWidth(chord: Chord): number {
-  return PIANO_BLACK_PITCH_CLASSES[chord.root.pitchClass] ? 16 * PIANO_WHITE_WIDTH : PIANO_WIDTH;
-}
-
 /**
- * Two-octave keyboard starting at the chord's root. The range runs from the root to the
- * root two octaves higher; black-key roots add one neighbouring white key on each side
- * so every key is whole. Only the three chord tones in the first root-position octave
- * are highlighted. White keys come first, then black keys, for SVG paint order.
+ * Fixed two-octave C-to-C keyboard. The chord is shown in root position starting in the
+ * first C–B octave, so the root is always the leftmost highlighted key and its third and
+ * fifth also fit within the two-octave range. White keys come first, then black keys,
+ * for SVG paint order.
  */
 export function pianoKeyboardLayout(chord: Chord): readonly PianoKeyLayout[] {
-  const chordPitchClasses = new Set(chord.notes.map((note) => note.pitchClass));
-  const rootPitchClass = chord.root.pitchClass;
-  const state = (pitchClass: number, offset: number) => {
-    const active = offset >= 0 && offset < 12 && chordPitchClasses.has(pitchClass);
-    return { active, root: active && pitchClass === rootPitchClass };
-  };
-  const startsOnBlack = PIANO_BLACK_PITCH_CLASSES[rootPitchClass]!;
-  const startOffset = startsOnBlack ? -1 : 0;
-  const endOffset = startsOnBlack ? 25 : 24;
+  const rootOffset = chord.root.pitchClass;
+  const activeOffsets = new Set(
+    chord.notes.map((note) => rootOffset + mod(note.pitchClass - chord.root.pitchClass, 12)),
+  );
+  const state = (offset: number) => ({
+    active: activeOffsets.has(offset),
+    root: offset === rootOffset,
+  });
   const whites: PianoKeyLayout[] = [];
   const blacks: PianoKeyLayout[] = [];
   let whiteCount = 0;
 
-  for (let offset = startOffset; offset <= endOffset; offset += 1) {
-    const pitchClass = mod(rootPitchClass + offset, 12);
+  for (let offset = 0; offset <= 24; offset += 1) {
+    const pitchClass = offset % 12;
     const black = PIANO_BLACK_PITCH_CLASSES[pitchClass]!;
     if (black) {
       blacks.push({
         pitchClass,
         name: PIANO_KEY_NAMES[pitchClass]!,
         black: true,
-        ...state(pitchClass, offset),
+        ...state(offset),
         x: whiteCount * PIANO_WHITE_WIDTH - PIANO_BLACK_WIDTH / 2,
         y: PIANO_TOP,
         width: PIANO_BLACK_WIDTH,
@@ -376,7 +370,7 @@ export function pianoKeyboardLayout(chord: Chord): readonly PianoKeyLayout[] {
       pitchClass,
       name: PIANO_KEY_NAMES[pitchClass]!,
       black: false,
-      ...state(pitchClass, offset),
+      ...state(offset),
       x: whiteCount * PIANO_WHITE_WIDTH,
       y: PIANO_TOP,
       width: PIANO_WHITE_WIDTH,

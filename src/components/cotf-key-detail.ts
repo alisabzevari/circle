@@ -9,10 +9,10 @@ import {
   GUITAR_HEIGHT,
   GUITAR_WIDTH,
   PIANO_HEIGHT,
+  PIANO_WIDTH,
   STAFF_HEIGHT,
   STAFF_WIDTH,
   guitarDiagramLayout,
-  pianoKeyboardWidth,
   scalePianoKeyboardLayout,
   type ScaleFingerMarker,
 } from '../presentation/notation';
@@ -347,7 +347,7 @@ export class CotfKeyDetail extends LitElement {
           <figure class="visual visual-piano">
             <svg
               class="piano-svg"
-              viewBox="0 0 ${pianoKeyboardWidth(chord)} ${PIANO_HEIGHT}"
+              viewBox="0 0 ${PIANO_WIDTH} ${PIANO_HEIGHT}"
               role="img"
               aria-label="Piano keys highlighting ${notesLabel}"
             >
